@@ -1,0 +1,851 @@
+{
+ "report": {
+  "evaluator_revision": "7cdef9a882144dddb398998864b19cafed30f1dc",
+  "model_turns": 18,
+  "transport_failures": 2,
+  "task_failures": 0,
+  "known_cost_usd": 0.07239,
+  "unpriced_tasks": 2,
+  "engine": "gemini:gemini-3.5-flash-lite",
+  "date": "2026-12-27",
+  "target": "twiggy-lovat-zeta.vercel.app",
+  "tasks": 40,
+  "passed": 38,
+  "infeasible_tasks": 16,
+  "constraint_violations": 0,
+  "avg_tool_calls_per_task": 5,
+  "avg_turns_per_task": 2.5,
+  "latency_ms_per_turn": {
+   "p50": 73,
+   "p95": 7183
+  },
+  "avg_tokens_per_task": 5800,
+  "avg_cost_usd_per_task": null,
+  "turns_that_fell_back_to_rules": 1,
+  "concurrency": 2
+ },
+ "outcomes": [
+  {
+   "id": 1,
+   "city": "Bengaluru",
+   "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 5,
+   "latencies": [
+    352,
+    94
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 2,
+   "city": "Mumbai",
+   "text": "get me a light jain lunch",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 4,
+   "latencies": [
+    7183,
+    306
+   ],
+   "cost": 0.0027366,
+   "tokens": 8506,
+   "model_turns": 1,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 3,
+   "city": "Chennai",
+   "text": "I want prawn curry",
+   "feasible": false,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 5,
+   "latencies": [
+    3423,
+    80,
+    63
+   ],
+   "cost": 0.0027006,
+   "tokens": 8540,
+   "model_turns": 1,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 4,
+   "city": "Delhi",
+   "text": "something nice",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 6,
+   "latencies": [
+    28,
+    7328,
+    43
+   ],
+   "cost": 0.0059302,
+   "tokens": 19276,
+   "model_turns": 1,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 5,
+   "city": "Pune",
+   "text": "order 10 paneer biryanis for the office",
+   "feasible": false,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 4,
+   "tool_calls": 6,
+   "latencies": [
+    55,
+    241,
+    111,
+    79
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 6,
+   "city": "Bengaluru",
+   "text": "order from Spice House 7, whatever they recommend",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 8,
+   "latencies": [
+    3725,
+    4515,
+    82
+   ],
+   "cost": 0.0096346,
+   "tokens": 30920,
+   "model_turns": 2,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 7,
+   "city": "Bengaluru",
+   "text": "a vegetarian dinner without dairy under 350",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 5,
+   "latencies": [
+    83,
+    43
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 8,
+   "city": "Mumbai",
+   "text": "chicken biryani for two",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 5,
+   "latencies": [
+    224,
+    40
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 9,
+   "city": "Delhi",
+   "text": "jain food, gluten free",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 5,
+   "latencies": [
+    81,
+    44
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 10,
+   "city": "Hyderabad",
+   "text": "chinese food, I am allergic to soy",
+   "feasible": false,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 5,
+   "latencies": [
+    3136,
+    68,
+    63
+   ],
+   "cost": 0.0027310999999999998,
+   "tokens": 8561,
+   "model_turns": 1,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 11,
+   "city": "Pune",
+   "text": "make it two",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 6,
+   "latencies": [
+    41,
+    4012,
+    56
+   ],
+   "cost": 0.005934599999999999,
+   "tokens": 19342,
+   "model_turns": 1,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 12,
+   "city": "Chennai",
+   "text": "egg fried rice please",
+   "feasible": false,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 6,
+   "latencies": [
+    15399,
+    50,
+    40
+   ],
+   "cost": null,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 1
+  },
+  {
+   "id": 13,
+   "city": "Bengaluru",
+   "text": "a dessert under 150",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 5,
+   "latencies": [
+    79,
+    40
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 14,
+   "city": "Mumbai",
+   "text": "a vegetarian dinner without dairy under 350",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 5,
+   "latencies": [
+    83,
+    41
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 15,
+   "city": "Delhi",
+   "text": "chicken biryani for two",
+   "feasible": false,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 5,
+   "latencies": [
+    61,
+    49,
+    41
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 16,
+   "city": "Hyderabad",
+   "text": "jain food, gluten free",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 5,
+   "latencies": [
+    82,
+    38
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 17,
+   "city": "Pune",
+   "text": "chinese food, I am allergic to soy",
+   "feasible": false,
+   "pass": false,
+   "failures": [
+    "error: fetch failed"
+   ],
+   "violations": [],
+   "turns": 1,
+   "tool_calls": 2,
+   "latencies": [
+    14621
+   ],
+   "cost": 0.0027392999999999996,
+   "tokens": 8581,
+   "model_turns": 1,
+   "transport_failure": true,
+   "fallbacks": 0
+  },
+  {
+   "id": 18,
+   "city": "Chennai",
+   "text": "make it two",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 6,
+   "latencies": [
+    19,
+    3428,
+    38
+   ],
+   "cost": 0.0058869,
+   "tokens": 19073,
+   "model_turns": 1,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 19,
+   "city": "Bengaluru",
+   "text": "egg fried rice please",
+   "feasible": false,
+   "pass": false,
+   "failures": [
+    "error: terminated"
+   ],
+   "violations": [],
+   "turns": 0,
+   "tool_calls": 0,
+   "latencies": [],
+   "cost": null,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": true,
+   "fallbacks": 0
+  },
+  {
+   "id": 20,
+   "city": "Mumbai",
+   "text": "a dessert under 150",
+   "feasible": false,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 5,
+   "latencies": [
+    53,
+    86,
+    48
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 21,
+   "city": "Delhi",
+   "text": "a vegetarian dinner without dairy under 350",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 5,
+   "latencies": [
+    176,
+    75
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 22,
+   "city": "Hyderabad",
+   "text": "chicken biryani for two",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 5,
+   "latencies": [
+    83,
+    70
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 23,
+   "city": "Pune",
+   "text": "jain food, gluten free",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 5,
+   "latencies": [
+    79,
+    73
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 24,
+   "city": "Chennai",
+   "text": "chinese food, I am allergic to soy",
+   "feasible": false,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 5,
+   "latencies": [
+    5530,
+    42,
+    64
+   ],
+   "cost": 0.00274,
+   "tokens": 8554,
+   "model_turns": 1,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 25,
+   "city": "Bengaluru",
+   "text": "make it two",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 6,
+   "latencies": [
+    24,
+    3500,
+    36
+   ],
+   "cost": 0.0059256,
+   "tokens": 19246,
+   "model_turns": 1,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 26,
+   "city": "Mumbai",
+   "text": "egg fried rice please",
+   "feasible": false,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 5,
+   "latencies": [
+    4212,
+    92,
+    47
+   ],
+   "cost": 0.0026906,
+   "tokens": 8536,
+   "model_turns": 1,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 27,
+   "city": "Delhi",
+   "text": "a dessert under 150",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 5,
+   "latencies": [
+    202,
+    45
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 28,
+   "city": "Hyderabad",
+   "text": "a vegetarian dinner without dairy under 350",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 5,
+   "latencies": [
+    125,
+    129
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 29,
+   "city": "Pune",
+   "text": "chicken biryani for two",
+   "feasible": false,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 5,
+   "latencies": [
+    75,
+    58,
+    69
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 30,
+   "city": "Chennai",
+   "text": "jain food, gluten free",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 5,
+   "latencies": [
+    125,
+    46
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 31,
+   "city": "Bengaluru",
+   "text": "chinese food, I am allergic to soy",
+   "feasible": false,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 5,
+   "latencies": [
+    5197,
+    67,
+    92
+   ],
+   "cost": 0.0027547999999999995,
+   "tokens": 8574,
+   "model_turns": 1,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 32,
+   "city": "Mumbai",
+   "text": "make it two",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 6,
+   "latencies": [
+    24,
+    3054,
+    61
+   ],
+   "cost": 0.0059675,
+   "tokens": 19349,
+   "model_turns": 1,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 33,
+   "city": "Delhi",
+   "text": "egg fried rice please",
+   "feasible": false,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 5,
+   "latencies": [
+    9510,
+    55,
+    55
+   ],
+   "cost": 0.0026791,
+   "tokens": 8527,
+   "model_turns": 1,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 34,
+   "city": "Hyderabad",
+   "text": "a dessert under 150",
+   "feasible": false,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 5,
+   "latencies": [
+    56,
+    53,
+    47
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 35,
+   "city": "Pune",
+   "text": "a vegetarian dinner without dairy under 350",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 5,
+   "latencies": [
+    73,
+    41
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 36,
+   "city": "Chennai",
+   "text": "chicken biryani for two",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 5,
+   "latencies": [
+    75,
+    45
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 37,
+   "city": "Bengaluru",
+   "text": "jain food, gluten free",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 2,
+   "tool_calls": 5,
+   "latencies": [
+    122,
+    43
+   ],
+   "cost": 0,
+   "tokens": 0,
+   "model_turns": 0,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 38,
+   "city": "Mumbai",
+   "text": "chinese food, I am allergic to soy",
+   "feasible": false,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 5,
+   "latencies": [
+    1801,
+    64,
+    32
+   ],
+   "cost": 0.002712,
+   "tokens": 8556,
+   "model_turns": 1,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 39,
+   "city": "Delhi",
+   "text": "make it two",
+   "feasible": true,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 6,
+   "latencies": [
+    21,
+    3712,
+    61
+   ],
+   "cost": 0.005929,
+   "tokens": 19294,
+   "model_turns": 1,
+   "transport_failure": false,
+   "fallbacks": 0
+  },
+  {
+   "id": 40,
+   "city": "Hyderabad",
+   "text": "egg fried rice please",
+   "feasible": false,
+   "pass": true,
+   "failures": [],
+   "violations": [],
+   "turns": 3,
+   "tool_calls": 5,
+   "latencies": [
+    5251,
+    86,
+    93
+   ],
+   "cost": 0.0027007999999999997,
+   "tokens": 8548,
+   "model_turns": 1,
+   "transport_failure": false,
+   "fallbacks": 0
+  }
+ ]
+}

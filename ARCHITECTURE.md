@@ -35,3 +35,13 @@ A per-request price ceiling is a hard constraint. A saved usual budget can be ex
 ## Trade-offs and evidence
 
 Local PGlite is convenient for evaluation but serializes database access. Run the same races on managed PostgreSQL before relying on multi-instance behavior. Verify the live URL with npm run verify. The local test suite checks expiry, isolation, replay, edit reversal and parallel attempts. The separate evaluator reads raw catalogue facts to check outcomes. Its known sample cases cannot establish performance on new language.
+
+## What failed and why the checks live here
+
+In the imported version, changing a portion from one to two and back restored the original bill hash. That revived an old approval. A prompt cannot coordinate two callers or revoke a credential. The cart revision now participates in preview reuse, pending approval lookup and placement. The checkout tests also race two different valid IDs for one revision and invalidate the second high-value challenge after an edit.
+
+The agent in src/agent/edits.ts requests a replacement in a single add_to_cart call. In src/services/cart.ts the expected old quantity must still match. The service removes the line and validates its replacement in one transaction. A blocked replacement rolls back, leaving the earlier bill usable. The profile, clear and checkout paths take the cart lock before modifying dependent state. Unknown allergen labels stop an add or preview because the catalogue cannot establish safety.
+
+In a live hybrid evaluation, a dessert request with a clear ceiling ended in a list of choices. Genie now uses catalogue search directly for parsed cuisine and budget requests. In another run the model asked a question followed by an invitation. The final punctuation hid the question from the evaluator. The agent now reports questions before trailing sentences, while placement still requires separate explicit consent. A failed assertion and a later connection loss can both count on one task.
+
+OzeeP-Git supplied the MIT-licensed base. Codex helped adapt checkout, guardrails, agent routing, tests and deployment. Checks included reproducing the undo issue, comparing catalogue records and travel estimates independently in evals/catalogue.ts, testing a scripted model in tests/genie.test.ts and exercising the public service through Playwright and the MCP SDK. See the README for measured coverage and limitations.

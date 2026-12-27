@@ -4,7 +4,19 @@
 
 Order simulated meals from 120 kitchens in six Indian cities through chat or a Streamable HTTP MCP client. No payment or real delivery occurs.
 
-This project adapts [OzeeP-Git's MIT-licensed implementation](https://github.com/OzeeP-Git/twiggy-genie/tree/25e9c4dc7e6fee9d9c07d50cf7f3f4e1de748b33). The original author built the application stack, interface, agent, tools and most tests. See [NOTICE](NOTICE) and [LICENSE](LICENSE). Codex helped select the base, implement revision-bound checkout, add browser expiry handling and regression tests, build the deployment verifier and run local evaluations. The results here are from this checkout.
+This project adapts [OzeeP-Git's MIT-licensed implementation](https://github.com/OzeeP-Git/twiggy-genie/tree/25e9c4dc7e6fee9d9c07d50cf7f3f4e1de748b33). The original author built the application stack, interface, agent, tools and most tests. See [NOTICE](NOTICE) and [LICENSE](LICENSE). Codex helped select the base, implement checkout, swaps and agent safeguards, improve the browser UI and write tests and documentation. Checks included replaying a failing undo sequence, comparing live menus to source data and inspecting chat, cart and order outcomes through independent clients. The results here are from this checkout.
+
+## Submission summary
+
+Twiggy adapts OzeeP-Git’s MIT-licensed app for meal ordering across six cities through chat and authenticated MCP. <br>
+Genie handles group carts, Hinglish, voice and live tracking. Checkout checks diet, allergens, budgets and approval after edits. <br>
+Public checks covered all 3,000 dishes, 40 sample intents, 15 custom guardrail cases and concurrent checkout.
+
+## How Genie decides
+
+The browser in web/src talks to src/agent, which uses the tools in src/mcp. Both chat and external clients reach the same commerce services in src/services. For an unclear target Genie asks one question. For a clear edit it changes the cart and shows a new bill. Chat handles a plain yes in code. A model cannot place an order itself. An external bearer client must ask its own user for consent.
+
+The checkout transaction checks the owner, expiry, bill and cart revision because two clients can submit the same preview concurrently. Over ₹2,000 there is a second challenge. Exceeding the saved budget requires acknowledgment even when a request allows more. An unverified allergen blocks checkout. A rejected swap leaves the original cart intact.
 
 ## Run locally
 
@@ -40,16 +52,34 @@ npm test
 npm run test:browser
 npm run evals -- --engine=rules
 npm run evals:conversations -- --set=fresh --engine=rules
+npm run evals:conversations -- --set=edits --engine=rules
 npm run evals:guardrails
+npm run evals:catalogue
 ~~~
 
 Local browser tests default to Edge. CI installs Playwright Chromium. The eval commands start isolated servers. To check a running deployment, set TWIGGY_URL to its HTTPS origin and run npm run verify, npm run evals:guardrails and npm run evals -- --engine=rules. The verifier creates four test accounts and places and cancels a simulated order. Use --engine=llm with a configured provider to evaluate model behavior separately.
 
+For public browser tests set TWIGGY_URL and run npm run verify:browser. Run the catalogue and guardrail commands separately from browser and hybrid runs to avoid competing for rate limits. To reproduce the hybrid sample run use npm run evals -- --engine=llm --concurrency=2 --write=trial. Raw transcripts stay local.
+
 ### Live checks on 27 December 2026
 
-During rollout one MCP request reached the previous deployment and returned 503, and a subsequent connection reset. After rollout the public deployment passed all four diet profiles and all 15 guardrail cases. MCP Inspector discovered the eight required tools. Search took 135 ms in the successful verifier run. Ten simultaneous placement calls produced one success. In Edge, a guest changed a dosa order to two portions. Order history remained empty until approval and then contained one order.
+| Revision and path | Passed | Violations observed | Calls/task | Median / p95 turn | Estimated usage |
+|---|---:|---:|---:|---:|---|
+| f8f9b58 rules | 40/40 | 0 | 5.2 | 72 / 124 ms | $0 |
+| f8f9b58 hybrid | 37/40 | 0 | 4.9 | 84 / 6,959 ms | $0.08427 known, 3 unpriced tasks |
+| 00daff0 hybrid | 35/40 | 0 | 4.7 | 73 / 5,316 ms | $0.06838 known, 2 unpriced tasks |
+| 7cdef9a rules | 40/40 | 0 | 5.2 | 71 / 147 ms | $0 |
+| 7cdef9a hybrid | 38/40 | 0 | 5.0 | 73 / 7,183 ms | $0.07239 known, 2 unpriced tasks |
 
-The live rules engine passed 40/40 sample tasks with zero constraint violations, 5.2 calls per task and 71 ms median / 164 ms p95 server-reported turn latency at concurrency three. The remote cost field was null. No model tokens were used. This run used the same 13 distinct sample messages as the local evaluation.
+[Per-task results](reports) omit chat transcripts. Latencies are server-reported. The hybrid path combines rules with Gemini. The three hybrid runs used 21, 17 and 18 model turns respectively. Costs are list-price estimates across priced tasks. Interrupted runs may miss usage and violations.
+
+The first hybrid run lost two connections. A dessert request under ₹150 also returned choices without a preview. Parsed cuisine and price requests now go directly to catalogue search. The next run lost five connections. One of those cases also missed a clarification because the model ended with an invitation after the question. The old report classified that case only as a transport failure. The revised agent detects that question and the evaluator counts overlapping failures.
+
+At 7cdef9a, tasks 17 and 19 had connection failures. One model turn fell back to rules. The run recorded no other failed assertions. The same release passed 18/18 additional rules conversations and 16/16 editing conversations with zero observed constraint violations. These upstream suites are available to developers.
+
+MCP Inspector discovered the eight required tools. The public verifier exercised all four diets and ten concurrent placement attempts produced exactly one order in 496 ms at 7cdef9a. The 15 custom guardrail tasks passed. These tests are separate from the unpublished acceptance suite. Across 24 profiles the catalogue check compared 120 menus and all 3,000 dishes against raw records and independent travel calculations. It checked each dish under one assigned profile, with 1,436 allowed and 1,564 blocked.
+
+At 00daff0 all four live browser scenarios passed. They covered signup, login, order through simulated delivery, reorder, two friends with separate preferences, mobile cart and mocked speech. The laptop test also caught a sticky action bar covering the bill total. Chat now scrolls the active bill into view.
 
 ### Local results on 27 December 2026
 
@@ -58,7 +88,7 @@ The live rules engine passed 40/40 sample tasks with zero constraint violations,
 | Official requests, rules engine | 40/40 | 0 | 5.2 | 22 / 63 ms | $0 |
 | Additional upstream conversations, rules engine | 18/18 | 0 | 5.4 | 58 / 104 ms | $0 |
 
-The official set contains 13 distinct messages and 16 cases judged infeasible. A correct refusal or clarification can pass. The additional suite is known to the upstream implementation. Neither suite measures generalization to hidden tests. No paid model ran. The local guardrail suite passed 15/15, the Node suite 126/126 and Edge 24/24. Local timings include no public network hop.
+The official set contains 13 distinct messages and 16 cases judged infeasible. A correct refusal or clarification can pass. The additional suite is known to the upstream implementation. Neither suite measures generalization to hidden tests. No paid model ran. The local guardrail suite passed 15/15, the Node suite 134/134 and Edge 24/24. Local timings include no public network hop.
 
 ### Status
 
@@ -68,7 +98,7 @@ The official set contains 13 distinct messages and 16 cases judged infeasible. A
 | Chat and ordering | Browser tests for signup, ordering, cart, pushed tracking and reorder |
 | Guardrails | Server tests for diet, allergens, budgets, injected text, stale IDs and concurrent calls |
 | Extras | Shared-link group orders, learned usuals, Hinglish phrases, time and weather suggestions, speech input and output. Speech tests use browser mocks. Weather depends on external availability. |
-| Hosting | Local build and Vercel bundle verified. Live rules engine verified on Vercel with Supabase PostgreSQL in Mumbai. Model quality remains unverified. |
+| Hosting | Local build and Vercel bundle verified. Live rules engine verified on Vercel with Supabase PostgreSQL in Mumbai. See the hybrid runs above for model coverage and connection failures. |
 
 ### A regression we reproduced
 

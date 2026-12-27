@@ -38,6 +38,10 @@ Local PGlite is convenient for evaluation but serializes database access. Run th
 
 ## What failed and why the checks live here
 
+A live sesame-allergy conversation passed the original cart checks, yet the assistant suggested another cuisine in prose. No dish in the dataset has a sesame label. The chat now checks unverified restrictions before asking a model to recommend food. The conversation test requires an explanation that names the missing label. Search removes alternatives and the group planner checks every seat. The commerce layer still refuses an unsafe write independently.
+
+Food parsing also used to discard the thumbs-down in “yes 👎”. Approval now inspects the original characters before interpreting the words. Tests cover contradictory replies on both the initial bill and the second high-value question. The policy mutation script checks that removing this protection causes an assertion failure in a disposable copy.
+
 In the imported version, changing a portion from one to two and back restored the original bill hash. That revived an old approval. A prompt cannot coordinate two callers or revoke a credential. The cart revision now participates in preview reuse, pending approval lookup and placement. The checkout tests also race two different valid IDs for one revision and invalidate the second high-value challenge after an edit.
 
 The agent in src/agent/edits.ts requests a replacement in a single add_to_cart call. In src/services/cart.ts the expected old quantity must still match. The service removes the line and validates its replacement in one transaction. A blocked replacement rolls back, leaving the earlier bill usable. The profile, clear and checkout paths take the cart lock before modifying dependent state. Unknown allergen labels stop an add or preview because the catalogue cannot establish safety.

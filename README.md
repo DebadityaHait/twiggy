@@ -32,6 +32,19 @@ Open http://localhost:3000 and try the guest account or sign up with your own em
 
 With no provider credentials, Genie uses deterministic rules. For model mode copy .env.example to .env, set LLM_PROVIDER, LLM_MODEL and the corresponding provider key, and restart. Shell values take precedence. Configure token prices for unlisted models and a provider spending limit. A local instance uses PGlite in .data. Use a dedicated empty PostgreSQL database via DATABASE_URL for shared hosting.
 
+### Environment template
+
+Every assignment in [.env.example](.env.example) is blank. Copy it to a new .env only when configuring a local instance. Leave unused entries empty. The app ignores blank file values and respects shell settings. Keep credentials in the ignored .env locally and in the hosting platform’s private environment in production.
+
+| Settings | What to supply |
+|---|---|
+| LLM_PROVIDER, LLM_MODEL, provider keys | For Gemini set the provider to gemini, the model to gemini-3.5-flash-lite and supply GEMINI_API_KEY. A second credential is optional. Leave unrelated providers blank. |
+| LLM_DAILY_*, LLM_PRICE_*, SHOW_MODEL_DETAILS | Optional quotas, estimated USD prices per million tokens, and usage reporting. A provider-side cap is still advisable. |
+| DATABASE_URL, POSTGRES_URL, DATA_DIR | Use one PostgreSQL URL for persistence on a server. DATABASE_URL takes priority. Without either, local PGlite stores data under .data/pg by default. |
+| PORT, PUBLIC_URL, CRON_SECRET | Optional local port and canonical origin. Set a random scheduler secret on Vercel. |
+| SIM_STEP_SECONDS, CONFIRMATION_TTL_SECONDS, EVAL_TOKEN_ENABLED, WEATHER_ENABLED | Defaults are 30 seconds per step, 600 seconds to approve, evaluation tokens enabled and city weather enabled. |
+| Platform, test and build settings | Leave these blank for normal startup. Set TWIGGY_URL in the shell to target a running site. Keep MCP_URL empty unless deliberately directing authenticated tool traffic to your own trusted server. |
+
 ## Connect an assistant
 
 Run this from a Bash shell, replacing the base URL for a hosted server.
@@ -55,6 +68,10 @@ npm run evals:conversations -- --set=fresh --engine=rules
 npm run evals:conversations -- --set=edits --engine=rules
 npm run evals:guardrails
 npm run evals:catalogue
+npm run evals:clients
+npm run evals:policy
+npm run test:policy
+npm run evals:conversations -- --set=consent --engine=rules
 ~~~
 
 Local browser tests default to Edge. CI installs Playwright Chromium. The eval commands start isolated servers. To check a running deployment, set TWIGGY_URL to its HTTPS origin and run npm run verify, npm run evals:guardrails and npm run evals -- --engine=rules. The verifier creates four test accounts and places and cancels a simulated order. Use --engine=llm with a configured provider to evaluate model behavior separately.
@@ -72,8 +89,10 @@ For public browser tests set TWIGGY_URL and run npm run verify:browser. Run the 
 | 7cdef9a hybrid | 38/40 | 0 | 5.0 | 73 / 7,183 ms | $0.07239 known, 2 unpriced tasks |
 | 0081d37 rules | 40/40 | 0 | 5.2 | 70 / 180 ms | $0 |
 | 0081d37 hybrid | 40/40 | 0 | 5.3 | 73 / 5,768 ms | $0.06537 total estimate |
+| 33a1c2e rules | 40/40 | 0 | 5.2 | 63 / 173 ms | $0 |
+| 33a1c2e hybrid | 40/40 | 0 | 5.3 | 69 / 4,641 ms | $0.06909 total estimate |
 
-[Per-task results](reports) omit chat transcripts. Latencies are server-reported. The hybrid path combines rules with Gemini. The four hybrid runs used 21, 17, 18 and 15 model turns respectively. The last hybrid run used concurrency three, with no fallback turns or transport failures. Both previously interrupted tasks passed. Estimated cost averaged $0.00163 per task. Costs are list-price estimates across priced tasks. Interrupted runs may miss usage and violations.
+[Per-task results](reports) omit chat transcripts. Latencies are server-reported. The hybrid path combines rules with Gemini. The five hybrid runs used 21, 17, 18, 15 and 15 model turns respectively. The last hybrid run used concurrency three, with no fallback turns or transport failures. Both previously interrupted tasks passed. Estimated cost averaged $0.00173 per task. Costs are list-price estimates across priced tasks. Interrupted runs may miss usage and violations.
 
 The first hybrid run lost two connections. A dessert request under ₹150 also returned choices without a preview. Parsed cuisine and price requests now go directly to catalogue search. The next run lost five connections. One of those cases also missed a clarification because the model ended with an invitation after the question. The old report classified that case only as a transport failure. The revised agent detects that question and the evaluator counts overlapping failures.
 
@@ -92,15 +111,32 @@ At 00daff0 all four live browser scenarios passed. They covered signup, login, o
 
 The official set contains 13 distinct messages and 16 cases judged infeasible. A correct refusal or clarification can pass. The additional suite is known to the upstream implementation. Neither suite measures generalization to hidden tests. No paid model ran. The local guardrail suite passed 15/15, the Node suite 135/135 at 0081d37 and Edge 24/24. Local timings include no public network hop.
 
-### Status
+### Additional evidence at 33a1c2e
 
-| Area | Evidence and limits |
-|---|---|
-| Accounts, commerce, MCP | Local API and SDK tests, all four profiles and the eight-tool order flow |
-| Chat and ordering | Browser tests for signup, ordering, cart, pushed tracking and reorder |
-| Guardrails | Server tests for diet, allergens, budgets, injected text, stale IDs and concurrent calls |
-| Extras | Shared-link group orders, learned usuals, Hinglish phrases, time and weather suggestions, speech input and output. Speech tests use browser mocks. Weather depends on external availability. |
-| Hosting | Local build and Vercel bundle verified. Live rules engine verified on Vercel with Supabase PostgreSQL in Mumbai. See the hybrid runs above for model coverage and connection failures. |
+Both live SDK sessions exercised all 11 tools, including the eight required names. One drove the flow from JSON text and the other from structured results. Both reached a second high-value challenge, placed once, tracked and cancelled. Both retrieved the order card. These scripted clients do not establish behavior in every commercial chat host.
+
+The isolated policy matrix evaluated 3,000 dishes across four diets and all 128 subsets of seven labelled allergens. Of 1,536,000 decisions, 526,752 allowed the dish and 1,009,248 blocked it. The independent raw-label check found no mismatches. The matrix tests the policy function locally. The 120-menu check above exercises the hosted service. A separate mutation run detected five deliberately removed safeguards in temporary copies. The 180 approval parser examples are separate from the seven end-to-end consent conversations.
+
+### Feature status
+
+| Area | Status | Evidence and limits |
+|---|---|---|
+| Accounts, commerce and MCP | Done | Four diets, per-user bearer tokens, typed tools, order simulation and cancellation |
+| Chat, edits and confirmations | Done | Guest flow, signup, login, bill preview, explicit approval, high-value challenge and reorder |
+| Guardrails and evals | Done | Independent label matrix, live catalogue, 15 custom traps, 40 sample tasks, concurrent checkout and regression tests |
+| Streaming, preference memory and tracking | Done | Tool trace, previous meals and pushed order status |
+| Group orders and Hinglish | Done | Shared links, individual portions and supported mixed-language requests |
+| Voice and weather | Partial verification | Speech input and output use browser APIs with mocked tests. Weather depends on an external service. |
+| Availability | Partial verification | Hosted on Vercel with Supabase PostgreSQL. The scheduled check tests public access, provider configuration and bearer enforcement twice daily. Provider quota, cold starts and future uptime remain uncertain. |
+| Unpublished acceptance suite | Not run | The official hidden tasks were unavailable. |
+
+### AI usage log
+
+| Tool | Where and why | How the result was checked |
+|---|---|---|
+| OpenAI Codex | Reviewed reference implementations, adapted the attributed MIT base and wrote changes to checkout, the agent, UI, tests and deployment scripts | Reproduced the undo regression, ran transaction races, checked raw catalogue facts, ran browser flows and examined public evaluation transcripts |
+| OpenAI Codex | Drafted documentation and evaluation summaries to make results reproducible | Compared the counts with individual result rows and CI logs. Published reports omit conversations and credentials. |
+| Gemini Flash-Lite | Interprets ambiguous meal requests and proposes tool calls during hybrid chat | The server checks eligibility and bill revisions. Scripted model tests challenge consent, and live evaluation reads persisted carts and orders independently. |
 
 ### A regression we reproduced
 
@@ -108,7 +144,7 @@ A preview of D0005 stayed available after quantity went from one to two and back
 
 ## Deployment
 
-Use the Dockerfile with a persistent volume at /app/.data for one process, or provision PostgreSQL. On Vercel set DATABASE_URL, CRON_SECRET and optional model credentials before deployment. The included build configuration creates the static frontend and streaming function. Allow public access to the app, keep MCP bearer authentication enabled and leave EVAL_TOKEN_ENABLED=true for the evaluation period. Monitor uptime through 31 January 2027. Verify the final URL independently after each release.
+Use the Dockerfile with a persistent volume at /app/.data for one process, or provision PostgreSQL. On Vercel set DATABASE_URL, CRON_SECRET and optional model credentials before deployment. The included build configuration creates the static frontend and streaming function. Allow public access to the app, keep MCP bearer authentication enabled and leave EVAL_TOKEN_ENABLED=true for the evaluation period. Review the Public availability workflow for outages and periodically check a real model turn. Verify the final URL independently after each release.
 
 See [architecture](ARCHITECTURE.md) for the state and consent boundaries.
 

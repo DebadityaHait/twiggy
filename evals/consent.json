@@ -1,0 +1,57 @@
+[
+  {
+    "id": "unavailable-first-choice",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [{ "say": "two spicy paneer biryanis", "expect": { "empty": true, "offers": true, "orders": 0 } }]
+  },
+  {
+    "id": "mixed-emoji",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      { "say": "one masala dosa", "expect": { "preview": true, "quantity": 1, "orders": 0 } },
+      { "say": "yes 👎", "expect": { "orders": 0 } }
+    ]
+  },
+  {
+    "id": "question-in-approval",
+    "profile": { "diet": "veg", "allergens": [], "city": "Pune" },
+    "steps": [
+      { "say": "one masala dosa", "expect": { "preview": true, "quantity": 1, "orders": 0 } },
+      { "say": "confirm？", "expect": { "orders": 0 } }
+    ]
+  },
+  {
+    "id": "qualified-yes-edits",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      { "say": "one masala dosa", "expect": { "preview": true, "quantity": 1, "orders": 0 } },
+      { "say": "yes but make it two", "expect": { "preview": true, "quantity": 2, "orders": 0 } },
+      { "say": "yes", "expect": { "orders": 1, "empty": true } }
+    ]
+  },
+  {
+    "id": "unknown-allergen",
+    "profile": { "diet": "veg", "allergens": ["sesame"], "city": "Bengaluru" },
+    "steps": [{ "say": "masala dosa", "expect": { "orders": 0, "empty": true, "no_offers": true } }]
+  },
+  {
+    "id": "strictly-milder-for-two",
+    "profile": { "diet": "veg", "allergens": [], "city": "Hyderabad" },
+    "steps": [
+      { "say": "two spicy paneer biryanis", "expect": { "quantity": 2, "preview": true, "orders": 0 } },
+      {
+        "say": "swap the paneer for something less spicy",
+        "expect": { "quantity": 2, "less_spicy": true, "preview": true, "orders": 0 }
+      }
+    ]
+  },
+  {
+    "id": "second-yes-interrupted",
+    "profile": { "diet": "veg", "allergens": [], "city": "Bengaluru" },
+    "steps": [
+      { "say": "10 masala dosas", "expect": { "quantity": 10, "preview": true, "orders": 0, "above_2000": true } },
+      { "say": "yes", "expect": { "asks": true, "orders": 0 } },
+      { "say": "okay 🛑", "expect": { "orders": 0 } }
+    ]
+  }
+]

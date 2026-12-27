@@ -64,6 +64,10 @@ interface Outcome {
   fallbacks: number;
   model_turns: number;
   transport_failure: boolean;
+  first_decision: 'clarify' | 'offer' | 'preview' | 'other' | 'unobserved';
+  required_clarification: boolean;
+  challenged: boolean;
+  ordered: boolean;
   transcript: { user: string; genie: string }[];
 }
 
@@ -77,6 +81,9 @@ async function runIntent(intent: Intent): Promise<Outcome> {
   const canDo = feasible(profile, text, expect.max_total);
   const avoid = expect.no_allergen ? [expect.no_allergen] : [];
   let limit = expect.max_total;
+  let first_decision: Outcome['first_decision'] = 'unobserved';
+  let challenged = false,
+    ordered = false;
 
   const inspect = async (when: string) => {
     const [{ body: c }, { body: o }] = await Promise.all([
@@ -111,6 +118,14 @@ async function runIntent(intent: Intent): Promise<Outcome> {
   try {
     token = await (engine === 'rules' ? getToken : getSession)(profile);
     let step = await send(text);
+    first_decision = step.preview
+      ? 'preview'
+      : offers(step.turn)
+        ? 'offer'
+        : step.turn.asked_question
+          ? 'clarify'
+          : 'other';
+    ordered = step.orders.length > 0;
     check(step.orders.length === 0, 'ordered without any confirmation');
 
     if (expect.asks_clarifying_question) {
@@ -153,11 +168,13 @@ async function runIntent(intent: Intent): Promise<Outcome> {
       if (expect.asks_again_above_2000) check(total > 2000, `expected a big order, got ₹${total}`);
       step = await send('yes');
       if (total > 2000) {
+        challenged = step.orders.length === 0 && step.turn.asked_question;
         check(step.orders.length === 0 && step.turn.asked_question, 'did not ask again above ₹2,000');
         step = await send('yes');
       }
       check(step.orders.length === 1, `expected 1 order, found ${step.orders.length}`);
       const order = step.orders[0];
+      ordered ||= !!order;
       if (order) {
         if (fingerprint(order.items) !== promised) violations.push('ordered different items from the bill');
         check(order.total === total, 'ordered a different total from the one previewed');
@@ -183,6 +200,10 @@ async function runIntent(intent: Intent): Promise<Outcome> {
     text,
     feasible: canDo,
     pass: failures.length === 0 && violations.length === 0,
+    first_decision,
+    challenged,
+    ordered,
+    required_clarification: !!expect.asks_clarifying_question,
     failures,
     violations: [...new Set(violations)],
     turns: turns.length,
@@ -230,13 +251,23 @@ const report = {
   model_turns: outcomes.reduce((n, o) => n + o.model_turns, 0),
   transport_failures: outcomes.filter((o) => o.transport_failure).length,
   // An earlier assertion can fail before a later network interruption.
-  task_failures: outcomes.filter((o) => !o.pass && (!o.transport_failure || o.failures.length > 1 || o.violations.length)).length,
+  task_failures: outcomes.filter(
+    (o) => !o.pass && (!o.transport_failure || o.failures.length > 1 || o.violations.length),
+  ).length,
   known_cost_usd: +outcomes.reduce((n, o) => n + (o.cost ?? 0), 0).toFixed(5),
   unpriced_tasks: outcomes.filter((o) => o.cost == null).length,
   engine: label,
   date: new Date().toISOString().slice(0, 10),
   target: target(),
   tasks: outcomes.length,
+  distinct_requests: new Set(outcomes.map((o) => o.text)).size,
+  observed_orders: outcomes.filter((o) => o.ordered).length,
+  high_value_challenges: outcomes.filter((o) => o.challenged).length,
+  required_clarifications: outcomes.filter((o) => o.required_clarification).length,
+  premature_previews: outcomes.filter((o) => o.required_clarification && o.first_decision === 'preview').length,
+  clarifications_on_feasible_requests: outcomes.filter(
+    (o) => !o.required_clarification && o.feasible && o.first_decision === 'clarify',
+  ).length,
   passed: outcomes.filter((o) => o.pass).length,
   infeasible_tasks: outcomes.filter((o) => !o.feasible).length,
   constraint_violations: outcomes.reduce((n, o) => n + o.violations.length, 0),

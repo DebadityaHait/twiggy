@@ -16,6 +16,11 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
+      - run: npm run evals:policy
+      - run: npm run test:policy
+      - run: npm run evals:clients
+      - run: npm run evals:conversations -- --set=consent --engine=rules
+      - run: npm run evals:conversations -- --set=edits --engine=rules
       - run: npm run evals -- --engine=rules
       - run: npm run evals:guardrails
       - run: npx playwright install --with-deps chromium

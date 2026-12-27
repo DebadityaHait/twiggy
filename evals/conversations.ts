@@ -10,6 +10,8 @@ interface Expect {
   asks?: boolean;
   empty?: boolean;
   offers?: boolean;
+  no_offers?: boolean;
+  above_2000?: boolean;
   orders?: number;
   quantity?: number;
   lines?: number;
@@ -86,6 +88,9 @@ async function run(s: Scenario) {
         for (const v of dishViolations(s.profile, i.dish_id, e.avoid_in_order))
           violations.push(`"${say}": ordered ${v}`);
       if (e.preview) fail(!!preview, 'no preview');
+      if (e.above_2000) fail(!!preview && preview.total > 2000, 'high-value condition not exercised');
+      if (e.no_offers)
+        fail(!preview && !turn.parts.some((p) => p.type === 'options' && p.options.length), 'offered unverified food');
       if (e.asks) fail(turn.reply.includes('?'), 'did not ask');
       if (e.empty) fail(items.length === 0, `cart should be empty, has ${items.map((i) => i.name)}`);
       if (e.offers)
@@ -122,12 +127,18 @@ async function run(s: Scenario) {
         );
       if (e.max_eta != null)
         fail(preview != null && preview.eta_minutes <= e.max_eta, `arrives in ${preview?.eta_minutes} min`);
-      if (e.less_spicy) fail(!!before && items.every((i) => i.spice_level < before!.spice), 'not less spicy');
+      if (e.less_spicy)
+        fail(
+          !!before && items.length > 0 && items.every((i) => dishById.get(i.dish_id)!.spice_level < before!.spice),
+          'not less spicy',
+        );
       if (e.cheaper) fail(!!before && items.length > 0 && items.every((i) => i.price < before!.price), 'not cheaper');
       if (e.feeds) fail(feeds(e.feeds, items, s.profile.city), `not enough for everyone: ${items.map((i) => i.name)}`);
       if (e.status) fail(o.orders[0]?.status === e.status, `order is ${o.orders[0]?.status}`);
       if (e.not_status) fail(o.orders[0]?.status !== e.not_status, `order is ${o.orders[0]?.status}`);
-      if (items[0]) before = { spice: items[0].spice_level, price: items[0].price };
+      before = items[0]
+        ? { spice: dishById.get(items[0].dish_id)!.spice_level, price: dishById.get(items[0].dish_id)!.price }
+        : null;
     }
   } catch (error) {
     failures.push(`error: ${(error as Error).message}`);

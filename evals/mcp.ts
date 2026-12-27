@@ -1,4 +1,5 @@
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { isDeepStrictEqual } from 'node:util';
 import { baseUrl, getToken } from './client.ts';
 
 export interface ToolReply {
@@ -21,6 +22,18 @@ export async function connect(token: string, era: 'auto' | 'legacy' = 'auto') {
     async call(name: string, args: Record<string, unknown> = {}): Promise<ToolReply> {
       const res = await client.callTool({ name, arguments: args });
       const text = (res.content as { text?: string }[])[0]?.text ?? '';
+      // Text-only clients must see the same bill, restrictions and approval steps.
+      // Avoid logging either representation, which can include credentials.
+      if (!res.isError) {
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(text);
+        } catch {
+          throw new Error(`${name} returned invalid JSON text`);
+        }
+        if (!isDeepStrictEqual(parsed, res.structuredContent))
+          throw new Error(`${name} text differs from structured output`);
+      }
       let code: string | null = null;
       if (res.isError)
         try {

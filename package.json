@@ -29,6 +29,9 @@
     "token": "tsx scripts/token.ts",
     "verify": "tsx scripts/verify.ts",
     "evals:catalogue": "tsx evals/catalogue.ts",
+    "evals:policy": "tsx evals/policy-matrix.ts",
+    "evals:clients": "tsx evals/clients.ts",
+    "test:policy": "node scripts/check-policy-tests.mjs",
     "verify:browser": "playwright test -c scripts/live-browser.config.ts"
   },
   "dependencies": {

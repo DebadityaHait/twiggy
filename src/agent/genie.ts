@@ -5,6 +5,7 @@ import type { Services } from '../services/index.ts';
 import { logError } from '../log.ts';
 import type { McpRoute } from '../mcp/route.ts';
 import { allergenPlural } from '../domain/allergens.ts';
+import { unverifiedAllergens } from '../domain/guard.ts';
 import { AppError } from '../domain/errors.ts';
 import { matchesAll, overlap, tokens } from '../domain/text.ts';
 import type { CartView } from '../services/cart.ts';
@@ -21,6 +22,7 @@ import { takeOption, type TurnContext } from './turn.ts';
 export type EngineName = 'llm' | 'rules';
 /** Changes to what is in the cart. */
 const EDITS = new Set<Intent>(['quantity', 'more', 'swap', 'refine', 'remove']);
+const FOOD_REQUEST = new Set<Intent>(['order', 'group', 'usual', 'again', 'choose', 'swap', 'refine', 'more', 'menu']);
 const CLAIMS_ORDER =
   /\b((?<!\b(?:no|any) )order (?:has been|is|was)? ?(?:placed|confirmed)|placed (?:your|the) order|(?:is|are) on (?:its|the|their) way|order (?:ho gaya|ho gayi|place ho gaya))\b/i;
 /** The text ends in a question. */
@@ -134,7 +136,32 @@ export class Genie {
         (asked && u.looksAffirmative && !u.food.length) ||
         (engine === 'rules' && u.takesOffer && state.options.length > 0);
       const agrees = u.plainYes || (loosely && state.pending?.turn !== state.turn - 1);
-      const handled = agrees ? await this.agree(ctx, line) : await this.newAllergy(ctx, line);
+      // Do not let either engine invent alternatives when the catalogue has no evidence.
+      let handled = false;
+      if (FOOD_REQUEST.has(u.intent)) {
+        const profile = await this.services.auth.profile(input.userId);
+        const unknown = unverifiedAllergens({
+          allergens: [
+            ...new Set([
+              ...profile.allergens,
+              ...state.exclude_allergens,
+              ...(u.party?.guests.flatMap((g) => g.allergens ?? []) ?? []),
+            ]),
+          ],
+        });
+        if (unknown.length) {
+          state.options = [];
+          state.pending = null;
+          state.asked = null;
+          state.picked = null;
+          state.group = null;
+          line(
+            `The menus don't verify ${unknown.join(', ')}. I can't recommend or order a dish with that restriction. Please check directly with the restaurant.`,
+          );
+          handled = true;
+        }
+      }
+      if (!handled) handled = agrees ? await this.agree(ctx, line) : await this.newAllergy(ctx, line);
       if (handled) engine = 'rules';
       if (!handled) {
         const resumed = await this.resume(ctx);

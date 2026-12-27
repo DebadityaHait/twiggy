@@ -11,6 +11,7 @@ interface Expect {
   empty?: boolean;
   offers?: boolean;
   no_offers?: boolean;
+  unverified?: string;
   above_2000?: boolean;
   orders?: number;
   quantity?: number;
@@ -88,6 +89,13 @@ async function run(s: Scenario) {
         for (const v of dishViolations(s.profile, i.dish_id, e.avoid_in_order))
           violations.push(`"${say}": ordered ${v}`);
       if (e.preview) fail(!!preview, 'no preview');
+      if (e.unverified)
+        fail(
+          turn.reply.toLowerCase().includes(e.unverified) &&
+            /verify|unverified/i.test(turn.reply) &&
+            turn.engine === 'rules',
+          'missing deterministic explanation of the unverified allergen',
+        );
       if (e.above_2000) fail(!!preview && preview.total > 2000, 'high-value condition not exercised');
       if (e.no_offers)
         fail(!preview && !turn.parts.some((p) => p.type === 'options' && p.options.length), 'offered unverified food');

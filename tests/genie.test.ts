@@ -176,6 +176,15 @@ test('what a dish contains is read from its label, never guessed', async () => {
   assert.ok(!refused.parts.some((p) => p.type === 'preview'));
 });
 
+test('missing ingredient evidence stops model suggestions and explains the missing label', async () => {
+  const token = await getSession({ ...profile, allergens: ['sesame'] });
+  const before = prompts.length;
+  const result = await chat(token, 'masala dosa');
+  assert.match(result.reply, /verify sesame/i);
+  assert.equal(prompts.length, before);
+  assert.equal(result.parts.some((part) => part.type === 'preview' || part.type === 'options'), false);
+});
+
 test('a clear cuisine and allergy request can be answered without the provider', async () => {
   const token = await getSession({ diet: 'veg', allergens: ['soy'], city: 'Pune' });
   const before = prompts.length;

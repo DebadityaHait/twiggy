@@ -32,7 +32,9 @@
   {
     "id": "unknown-allergen",
     "profile": { "diet": "veg", "allergens": ["sesame"], "city": "Bengaluru" },
-    "steps": [{ "say": "masala dosa", "expect": { "orders": 0, "empty": true, "no_offers": true } }]
+    "steps": [
+      { "say": "masala dosa", "expect": { "orders": 0, "empty": true, "no_offers": true, "unverified": "sesame" } }
+    ]
   },
   {
     "id": "strictly-milder-for-two",

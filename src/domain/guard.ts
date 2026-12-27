@@ -90,6 +90,6 @@ export function blockers(policy: Policy, restaurant: Restaurant, dish: Dish): Bl
   return out;
 }
 
-/** Allergens the dataset has no label for. We match names, but the person should double-check. */
+/** Allergens the dataset has no label for. The server cannot certify any dish for these restrictions. */
 export const unverifiedAllergens = (policy: Pick<Policy, 'allergens'>) =>
   policy.allergens.filter((a) => !isLabelled(a));

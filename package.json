@@ -27,7 +27,8 @@
     "evals:outside-agent": "tsx evals/outside-agent.ts",
     "mcp:smoke": "tsx scripts/mcp-smoke.ts",
     "token": "tsx scripts/token.ts",
-    "verify": "tsx scripts/verify.ts"
+    "verify": "tsx scripts/verify.ts",
+    "evals:catalogue": "tsx evals/catalogue.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.128",

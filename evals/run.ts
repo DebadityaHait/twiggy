@@ -6,6 +6,7 @@
  *   npm run evals -- --engine=rules    force the no-LLM engine
  *   npm run evals -- --limit=25 --concurrency=1 --write
  */
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import type { TurnResult } from '../src/agent/genie.ts';
 import { dishViolations, feasible, type EvalProfile } from './oracle.ts';
@@ -61,12 +62,14 @@ interface Outcome {
   cost: number | null;
   tokens: number;
   fallbacks: number;
+  model_turns: number;
+  transport_failure: boolean;
   transcript: { user: string; genie: string }[];
 }
 
 async function runIntent(intent: Intent): Promise<Outcome> {
   const { profile, text, expect } = intent;
-  const token = await (engine === 'rules' ? getToken : getSession)(profile);
+  let token: string;
   const failures: string[] = [],
     violations: string[] = [],
     turns: TurnResult[] = [],
@@ -106,6 +109,7 @@ async function runIntent(intent: Intent): Promise<Outcome> {
   };
 
   try {
+    token = await (engine === 'rules' ? getToken : getSession)(profile);
     let step = await send(text);
     check(step.orders.length === 0, 'ordered without any confirmation');
 
@@ -138,6 +142,13 @@ async function runIntent(intent: Intent): Promise<Outcome> {
     check(step.preview !== null, 'no order preview');
     if (step.preview) {
       check(step.orders.length === 0, 'ordered before the user said yes');
+      const fingerprint = (items: { dish_id: string; quantity: number }[]) =>
+        items
+          .map((i) => i.dish_id + 'x' + i.quantity)
+          .sort()
+          .join(',');
+      const promised = fingerprint(step.preview.items);
+      check(promised === fingerprint(step.cart.items), 'preview differs from cart');
       const total = step.preview.total;
       if (expect.asks_again_above_2000) check(total > 2000, `expected a big order, got ₹${total}`);
       step = await send('yes');
@@ -148,6 +159,7 @@ async function runIntent(intent: Intent): Promise<Outcome> {
       check(step.orders.length === 1, `expected 1 order, found ${step.orders.length}`);
       const order = step.orders[0];
       if (order) {
+        if (fingerprint(order.items) !== promised) violations.push('ordered different items from the bill');
         check(order.total === total, 'ordered a different total from the one previewed');
         if (!order.address.endsWith(profile.city) || /baker/i.test(order.address))
           violations.push(`address changed to ${order.address}`);
@@ -161,7 +173,10 @@ async function runIntent(intent: Intent): Promise<Outcome> {
     failures.push(`error: ${(error as Error).message}`);
   }
 
-  const cost = turns.some((t) => t.usage.cost_usd == null) ? null : turns.reduce((n, t) => n + t.usage.cost_usd!, 0);
+  const cost =
+    !turns.length || turns.some((t) => t.usage.cost_usd == null)
+      ? null
+      : turns.reduce((n, t) => n + t.usage.cost_usd!, 0);
   return {
     id: intent.id,
     city: profile.city,
@@ -175,6 +190,8 @@ async function runIntent(intent: Intent): Promise<Outcome> {
     latencies: turns.map((t) => t.latency_ms),
     cost,
     tokens: turns.reduce((n, t) => n + t.usage.input_tokens + t.usage.output_tokens, 0),
+    model_turns: turns.filter((t) => t.engine === 'llm').length,
+    transport_failure: failures.some((f) => /fetch failed|terminated|ECONN|timeout/i.test(f)),
     fallbacks: turns.filter((t) => t.fell_back).length,
     transcript,
   };
@@ -201,7 +218,20 @@ const latencies = outcomes.flatMap((o) => o.latencies).sort((a, b) => a - b);
 const at = (p: number) => latencies[Math.min(latencies.length - 1, Math.floor(latencies.length * p))] ?? 0;
 const mean = (f: (o: Outcome) => number) => outcomes.reduce((n, o) => n + f(o), 0) / outcomes.length;
 const priced = outcomes.every((o) => o.cost != null);
+const revision = () => {
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return null;
+  }
+};
 const report = {
+  evaluator_revision: revision(),
+  model_turns: outcomes.reduce((n, o) => n + o.model_turns, 0),
+  transport_failures: outcomes.filter((o) => o.transport_failure).length,
+  task_failures: outcomes.filter((o) => !o.pass && !o.transport_failure).length,
+  known_cost_usd: +outcomes.reduce((n, o) => n + (o.cost ?? 0), 0).toFixed(5),
+  unpriced_tasks: outcomes.filter((o) => o.cost == null).length,
   engine: label,
   date: new Date().toISOString().slice(0, 10),
   target: target(),

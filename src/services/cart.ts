@@ -4,7 +4,14 @@ import { AppError } from '../domain/errors.ts';
 import { distanceKm, travelMinutes } from '../domain/geo.ts';
 import { allergenHits, allergenLabel, normalizeAllergens } from '../domain/allergens.ts';
 import type { Guests } from '../domain/party.ts';
-import { blockers, buildPolicy, type Blocker, type Dish, type Restaurant } from '../domain/guard.ts';
+import {
+  blockers,
+  buildPolicy,
+  unverifiedAllergens,
+  type Blocker,
+  type Dish,
+  type Restaurant,
+} from '../domain/guard.ts';
 import type { EventBus } from '../events.ts';
 import type { AuthService, Profile } from './auth.ts';
 import type { CatalogueService } from './catalogue.ts';
@@ -321,6 +328,9 @@ function assertQuantity(quantity: number, least: number) {
 }
 
 function guestBlockers(dish: Dish, name: string | null, allergens: string[] | null): Blocker[] {
+  const unknown = unverifiedAllergens({ allergens: allergens ?? [] });
+  if (unknown.length)
+    return [{ code: 'ALLERGEN_BLOCKED', message: `The menu does not verify ${unknown.join(', ')} for ${name}.` }];
   const hits = allergenHits(allergens ?? [], dish);
   return hits.length
     ? [

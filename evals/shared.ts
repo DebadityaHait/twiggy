@@ -17,6 +17,7 @@ export function save(suite: Suite, engine: string, result: object) {
   const wanted = flag('write');
   if (!wanted) return;
   const name = wanted === 'true' ? engine.replace(/^.*[:/]/, '') : wanted;
+  if (!/^[a-zA-Z0-9_.-]+$/.test(name)) throw new Error('Choose a simple result filename.');
   mkdirSync(`evals/results/${suite}`, { recursive: true });
   writeFileSync(`evals/results/${suite}/${name}.json`, JSON.stringify(result, null, 1));
 }

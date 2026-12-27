@@ -174,6 +174,7 @@ export class Genie {
           } catch (error) {
             logError('llm failed, using rules', error);
             fell_back = true;
+            usage.cost_usd = null; // An interrupted provider stream may still have incurred charges.
             if (!box.dirty && !box.order) await this.byCode(ctx, line);
           }
           // Saying so does not make it so. After a real order the words may be true, unless something new is in the cart.

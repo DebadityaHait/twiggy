@@ -235,3 +235,15 @@ test('a guest can keep the account, and dark colours are remembered', async ({ p
   await expect(page.getByRole('group', { name: /^Bill from/ })).toBeVisible();
   await shot(page, 'dark-bill');
 });
+
+test('an expired preview removes the order button without placing anything', async ({ page }) => {
+  await page.clock.install();
+  await enterAsGuest(page);
+  await say(page, 'order a masala dosa');
+  const bill = page.getByRole('group', { name: /^Bill from/ }).last();
+  await expect(bill.getByText(/Confirm by/)).toBeVisible();
+  await page.clock.fastForward('00:11:00');
+  await expect(bill.getByText(/bill expired/)).toBeVisible();
+  await expect(bill.getByRole('button', { name: 'Yes, place it' })).toHaveCount(0);
+  expect((await call(page, 'GET', '/api/orders')).orders).toHaveLength(0);
+});

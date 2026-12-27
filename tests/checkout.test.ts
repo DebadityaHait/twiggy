@@ -153,9 +153,9 @@ test('undo without an intervening checkout cannot revive approval, even under a 
   assert.equal((await call('view_cart')).data.waiting_for_yes, undefined);
   const ids = await Promise.all([1, 2].map(async () => (await call('preview_order')).data.confirmation_id));
   assert.ok(ids.every((id) => id && id !== old));
-  const results = await Promise.all(Array.from({ length: 20 }, (_, i) =>
-    call('place_order', { confirmation_id: i % 2 ? old : ids[(i / 2) % 2] }),
-  ));
+  const results = await Promise.all(
+    Array.from({ length: 20 }, (_, i) => call('place_order', { confirmation_id: i % 2 ? old : ids[(i / 2) % 2] })),
+  );
   assert.equal(results.filter((r) => r.ok).length, 1);
   assert.ok(results.every((r, i) => !(i % 2) || !r.ok));
 });

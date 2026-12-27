@@ -1,5 +1,15 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { api, messageOf, streamChat, type ApiError, type Cart, type Order, type Part, type ToolPart } from '../api.ts';
+import {
+  api,
+  messageOf,
+  streamChat,
+  type ApiError,
+  type Cart,
+  type Order,
+  type Part,
+  type Preview,
+  type ToolPart,
+} from '../api.ts';
 import { Options, Plans } from '../parts/Choices.tsx';
 import { Food } from '../parts/food.tsx';
 import { Cautions, Slip } from '../parts/Slip.tsx';
@@ -413,14 +423,7 @@ function Reply(props: {
             return (
               <Slip key={i} bill={p.preview}>
                 <Cautions preview={p.preview} />
-                {active && (
-                  <div className="actions">
-                    <button className="primary" onClick={() => onPick('Yes, place it')}>
-                      Yes, place it
-                    </button>
-                    <button onClick={() => onPick('Not now')}>Not now</button>
-                  </div>
-                )}
+                {active && <BillDecision bill={p.preview} cart={props.cart} onPick={onPick} />}
               </Slip>
             );
           case 'plans': {
@@ -446,5 +449,56 @@ function Reply(props: {
         }
       })}
     </article>
+  );
+}
+
+function BillDecision({ bill, cart, onPick }: { bill: Preview; cart: Cart | null; onPick: (text: string) => void }) {
+  const expiry = Date.parse(bill.expires_at);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!Number.isFinite(expiry)) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.max(0, expiry - Date.now()) + 50);
+    return () => clearTimeout(timer);
+  }, [expiry]);
+  const changed =
+    cart &&
+    (cart.total !== bill.total ||
+      cart.items.length !== bill.items.length ||
+      bill.items.some(
+        (line) =>
+          !cart.items.some(
+            (item) =>
+              item.dish_id === line.dish_id &&
+              item.guest_id === line.guest_id &&
+              item.quantity === line.quantity &&
+              item.price === line.price,
+          ),
+      ));
+  if (changed || !Number.isFinite(expiry) || now >= expiry) {
+    return (
+      <div role="status">
+        <p className="warn">
+          {changed ? 'Your cart changed.' : 'This bill expired.'} Review the current cart before ordering.
+        </p>
+        {cart?.items.length ? <button onClick={() => onPick('Show my cart')}>Review cart</button> : null}
+      </div>
+    );
+  }
+  return (
+    <>
+      <p className="muted">
+        Confirm by{' '}
+        <time dateTime={bill.expires_at}>
+          {new Date(expiry).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}
+        </time>
+        . Editing the cart voids this bill.
+      </p>
+      <div className="actions">
+        <button className="primary" onClick={() => onPick('Yes, place it')}>
+          Yes, place it
+        </button>
+        <button onClick={() => onPick('Not now')}>Not now</button>
+      </div>
+    </>
   );
 }

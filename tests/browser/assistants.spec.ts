@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+﻿import { expect, test, type Page } from '@playwright/test';
 import { createHash, randomBytes } from 'node:crypto';
 import { call, enterAsGuest, fitsPhones, shot } from './helpers.ts';
 
@@ -115,6 +115,6 @@ test('the developer page calls the live tools, and the results page loads', asyn
 
   await page.goto('/results');
   await expect(page.getByRole('heading', { name: 'How well it works' })).toBeVisible();
-  await expect(page.getByRole('row', { name: /gpt-6-luna/ }).first()).toContainText('40 of 40');
+  await expect(page.getByRole('row', { name: /Rules/ }).first()).toContainText('40 of 40');
   await shot(page, 'results');
 });

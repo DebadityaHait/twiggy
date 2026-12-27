@@ -82,6 +82,7 @@ export interface Bill {
   checks: string[];
 }
 export interface Preview extends Bill {
+  expires_at: string;
   usual_budget: number | null;
   over_budget: boolean;
   warnings: string[];

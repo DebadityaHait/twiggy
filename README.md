@@ -1,4 +1,6 @@
-﻿# Twiggy Genie
+# Twiggy Genie
+
+[Open Twiggy](https://twiggy-lovat-zeta.vercel.app) · [Connect an assistant](https://twiggy-lovat-zeta.vercel.app/developers)
 
 Order simulated meals from 120 kitchens in six Indian cities through chat or a Streamable HTTP MCP client. No payment or real delivery occurs.
 
@@ -23,10 +25,10 @@ With no provider credentials, Genie uses deterministic rules. For model mode cop
 Run this from a Bash shell, replacing the base URL for a hosted server.
 
 ~~~sh
-curl -sS http://localhost:3000/api/eval/token -H 'Content-Type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+curl -sS https://twiggy-lovat-zeta.vercel.app/api/eval/token -H 'Content-Type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ~~~
 
-Each response contains a fresh token. Use Streamable HTTP at /mcp with the header Authorization set to Bearer followed by a space and the token. Keep tokens private. For a personal account use the connection settings instead. The test endpoint also accepts jain, eggetarian and nonveg.
+Each response contains a fresh token. Use Streamable HTTP at https://twiggy-lovat-zeta.vercel.app/mcp with the header Authorization set to Bearer followed by a space and the token. Keep tokens private. For a personal account use the connection settings instead. The test endpoint also accepts jain, eggetarian and nonveg.
 
 Use search_restaurants and get_menu to find food. Call add_to_cart and view_cart, then preview_order. Show the bill and wait for yes before passing its confirmation_id to place_order. Stop for any further confirmation requested. Use track_order and cancel_order with the returned order_id.
 
@@ -42,6 +44,12 @@ npm run evals:guardrails
 ~~~
 
 Local browser tests default to Edge. CI installs Playwright Chromium. The eval commands start isolated servers. To check a running deployment, set TWIGGY_URL to its HTTPS origin and run npm run verify, npm run evals:guardrails and npm run evals -- --engine=rules. The verifier creates four test accounts and places and cancels a simulated order. Use --engine=llm with a configured provider to evaluate model behavior separately.
+
+### Live checks on 27 December 2026
+
+During rollout one MCP request reached the previous deployment and returned 503, and a subsequent connection reset. After rollout the public deployment passed all four diet profiles and all 15 guardrail cases. MCP Inspector discovered the eight required tools. Search took 135 ms in the successful verifier run. Ten simultaneous placement calls produced one success. In Edge, a guest changed a dosa order to two portions. Order history remained empty until approval and then contained one order.
+
+The live rules engine passed 40/40 sample tasks with zero constraint violations, 5.2 calls per task and 71 ms median / 164 ms p95 server-reported turn latency at concurrency three. The remote cost field was null. No model tokens were used. This run used the same 13 distinct sample messages as the local evaluation.
 
 ### Local results on 27 December 2026
 
@@ -60,7 +68,7 @@ The official set contains 13 distinct messages and 16 cases judged infeasible. A
 | Chat and ordering | Browser tests for signup, ordering, cart, pushed tracking and reorder |
 | Guardrails | Server tests for diet, allergens, budgets, injected text, stale IDs and concurrent calls |
 | Extras | Shared-link group orders, learned usuals, Hinglish phrases, time and weather suggestions, speech input and output. Speech tests use browser mocks. Weather depends on external availability. |
-| Hosting | Local build and Vercel bundle verified. Public availability and live model quality remain unverified. |
+| Hosting | Local build and Vercel bundle verified. Live rules engine verified on Vercel with Supabase PostgreSQL in Mumbai. Model quality remains unverified. |
 
 ### A regression we reproduced
 

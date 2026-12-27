@@ -1,51 +1,111 @@
-﻿# Architecture
+# Twiggy Genie architecture
+
+[Live app](https://twiggy.dhait.de) · [MCP setup](README.md#connect-an-assistant) · [Measured results](README.md#evaluation-results)
+
+**A bill belongs to one user and one version of their cart.** The user can start in chat, change a quantity from another client and return to an old preview. The database decides whether that preview is still valid. Every ordering path reaches the same checkout transaction.
 
 ~~~mermaid
-flowchart LR
-  Web[React chat] -->|streaming| Genie[Genie]
-  Genie -->|MCP SDK| Tools[Typed tools]
-  Client[External assistant] -->|Bearer /mcp| Tools
-  Tools --> Commerce[Commerce services]
-  Web -->|account and cart API| Commerce
-  Commerce --> DB[(Postgres or local PGlite)]
-  Clock[Order simulator] --> DB
-  Commerce -->|events| Web
+flowchart TD
+  Web[React browser] -->|Chat stream| Genie[TypeScript agent]
+  Genie <-->|Optional interpretation| Model[Gemini]
+  Genie -->|In-process SDK| Tools[MCP route and typed tools]
+  Client[External assistant] -->|Streamable HTTP with bearer token| Tools
+  Tools --> Services[Commerce services]
+  Web -->|Cart and account API| Services
+  Services --> DB[(PostgreSQL or local PGlite)]
+  Simulator[Order simulator] --> DB
+  DB --> Live[Per-user event stream]
+  Live -->|SSE| Web
 ~~~
 
 ## Request boundaries
 
-The browser signs up, logs in or opens a guest session. Passwords are derived with salted scrypt. Token lookups use SHA-256 digests. MCP accepts bearer credentials independently of browser cookies. The authenticated user determines ownership. A group link permits participation in one shared cart, with placement reserved for its host.
+| Entry point | What it owns | Where to inspect |
+|---|---|---|
+| Browser | Guest sessions, signup, login, chat and bill controls | [React](web/src) · [HTTP routes](src/http/routes) |
+| Identity | Salted scrypt password checks, hashed access tokens and OAuth grants | [Auth](src/services/auth.ts) · [OAuth](src/oauth/service.ts) · [Tests](tests/oauth.test.ts) |
+| Agent | Understand a turn, select tools, present a preview and interpret the reply | [Genie](src/agent/genie.ts) · [Toolbox](src/agent/toolbox.ts) |
+| MCP | Authenticate the bearer independently of browser cookies and validate typed calls | [Route](src/mcp/route.ts) · [Schemas](src/mcp/schemas.ts) · [Tools](src/mcp/tools.ts) |
+| Commerce | Enforce profile, restaurant, ownership, cart and confirmation rules | [Services](src/services) · [Domain rules](src/domain) |
 
-Genie uses the SDK client in src/agent/toolbox.ts with an in-process transport to the same MCP route. This avoids a network round trip inside the application. External clients use Streamable HTTP. Input and output schemas live in src/mcp. The service layer enforces policy even if a client skips search and submits a dish ID directly.
-
-## Data and ordering
-
-- Users own profiles, credentials, carts, orders and conversations. A cart contains restaurant-scoped lines and a revision. Guest portions retain their attribution.
-- Restaurants and dishes retain the supplied IDs. Travel minutes are the ceiling of straight-line kilometres times 1.3 times 60 divided by 25. The location comes from a selected area or city fallback. This is an estimate without traffic or routing data.
-- A confirmation binds an expiring secret to the owner, cart revision, bill and profile snapshot. The hash includes prices, portions, address, diet and allergen restrictions. The revision detects edits even when the final content matches again.
-- Placement locks the cart and confirmation in a transaction, verifies validity and checks current policy. It records the order, line snapshots and initial event, consumes the confirmation and clears the cart together. A client checking a completed in-app approval can receive the existing order. It cannot create another one with that ID.
-- Orders advance through PLACED, ACCEPTED, PREPARING, OUT_FOR_DELIVERY and DELIVERED. Cancellation is allowed through PREPARING. The local server runs the simulator. Browser clients receive progress updates.
+The agent uses an in-process MCP transport to avoid an extra network hop. External clients cross the HTTP boundary, so [SDK tests](evals/clients.ts) exercise both JSON text and structured results. Caller identity comes from authentication. A shared link grants access to one group cart. Only its host can place the order.
 
 ## Ask, act and stop
 
-Genie interprets constraints before choosing the rules or model path. An ambiguous request gets a question. A concrete edit changes the cart and requires a fresh preview. A plain yes is interpreted against a pending bill. A model cannot grant its own approval in chat. External bearer-only clients have to obtain the human response themselves. The server can verify the ID and additional challenge, but a bearer token alone cannot prove who typed yes.
+| Situation | Decision | Observable effect |
+|---|---|---|
+| “Make it two” with several possible targets | Ask which dish | No speculative edit |
+| Clear quantity or replacement | Apply the edit and preview again | A successful edit invalidates the old bill |
+| Unverified restriction such as sesame | Explain the missing label | No recommendation that assumes the dish is safe |
+| Explicit ceiling such as “under ₹300” | Check the bill against the requested limit | An over-limit preview fails |
+| Total above the saved usual budget | Disclose the overrun and require acknowledgment | The user can make an informed exception |
+| “Yes 👎” | Treat the reply as contradictory | No placement |
+| Clear yes for a current bill | Submit the pending ID in code | Above ₹2,000, pause for another yes |
 
-A per-request price ceiling is a hard constraint. A saved usual budget can be exceeded with acknowledgment. Above ₹2,000 the MCP path requires a second confirmation ID. The chat displays the bill deadline and hides stale actions. Server checks remain authoritative regardless of browser clock or network delays.
+[Rules](src/agent/rules.ts) handle recognized requests. The [model path](src/agent/llm.ts) can select tools for less structured language. The agent handles approval separately from generation. A bearer-only assistant must collect the human reply itself. The server can verify the confirmation and its scope, but cannot prove what a person said to an external client.
 
-## Trade-offs and evidence
+## Checkout under concurrent edits
 
-Local PGlite is convenient for evaluation but serializes database access. Run the same races on managed PostgreSQL before relying on multi-instance behavior. Verify the live URL with npm run verify. The local test suite checks expiry, isolation, replay, edit reversal and parallel attempts. The separate evaluator reads raw catalogue facts to check outcomes. Its known sample cases cannot establish performance on new language.
+The following example uses a vegetarian Bengaluru profile with a ₹500 usual budget and a peanut allergy. [Run the same sequence](evals/clients.ts) with `npm run evals:clients`. A and B stand for opaque confirmation IDs.
 
-## What failed and why the checks live here
+~~~mermaid
+sequenceDiagram
+  participant C as MCP client
+  participant S as Checkout
+  participant D as Database
+  C->>S: Preview one D0005
+  S->>D: Save version and bill hash
+  S-->>C: Bill A
+  C->>S: Change quantity to eight
+  S->>D: Advance cart version
+  C->>S: Place with A
+  S-->>C: CART_CHANGED
+  C->>S: Preview again
+  S-->>C: Bill B for INR 2288
+  C->>S: Approve B and acknowledge budget
+  S-->>C: SECOND_CONFIRMATION_REQUIRED
+  Note over C,S: Pause for another explicit approval
+  C->>S: Submit B and second ID
+  S->>D: Lock, recheck, write order and consume B
+  D-->>S: Commit
+  S-->>C: Order ID
+~~~
 
-A live sesame-allergy conversation passed the original cart checks, yet the assistant suggested another cuisine in prose. No dish in the dataset has a sesame label. The chat now checks unverified restrictions before asking a model to recommend food. The conversation test requires an explanation that names the missing label. Search removes alternatives and the group planner checks every seat. The commerce layer still refuses an unsafe write independently.
+[Checkout](src/services/checkout.ts) locks the cart first, then looks up and locks the confirmation for the authenticated owner. It checks expiry, prior use, decline state, version and bill hash, then enforces current policy. A successful transaction writes the order, line snapshots and first event, consumes the confirmation and clears the cart. A repeated in-app approval can return the existing order. It cannot create a duplicate.
 
-Food parsing also used to discard the thumbs-down in “yes 👎”. Approval now inspects the original characters before interpreting the words. Tests cover contradictory replies on both the initial bill and the second high-value question. The policy mutation script checks that removing this protection causes an assertion failure in a disposable copy.
+**Why keep a version and a hash?** In the imported implementation, changing one portion to two and back to one restored the original hash. The old ID worked again. A version records that an edit happened even when the final contents match. Preview reuse, pending bill lookup and placement now check both. [Checkout tests](tests/checkout.test.ts) race fresh and stale IDs and check that an edit also invalidates a second challenge.
 
-In the imported version, changing a portion from one to two and back restored the original bill hash. That revived an old approval. A prompt cannot coordinate two callers or revoke a credential. The cart revision now participates in preview reuse, pending approval lookup and placement. The checkout tests also race two different valid IDs for one revision and invalidate the second high-value challenge after an edit.
+**What if a swap fails?** [The agent](src/agent/edits.ts) submits the replacement in one call. [The cart service](src/services/cart.ts) checks the expected old quantity and validates the replacement in the same transaction as removal. A blocked swap rolls back, leaving the original bill usable.
 
-The agent in src/agent/edits.ts requests a replacement in a single add_to_cart call. In src/services/cart.ts the expected old quantity must still match. The service removes the line and validates its replacement in one transaction. A blocked replacement rolls back, leaving the earlier bill usable. The profile, clear and checkout paths take the cart lock before modifying dependent state. Unknown allergen labels stop an add or preview because the catalogue cannot establish safety.
+## Data model
 
-In a live hybrid evaluation, a dessert request with a clear ceiling ended in a list of choices. Genie now uses catalogue search directly for parsed cuisine and budget requests. In another run the model asked a question followed by an invitation. The final punctuation hid the question from the evaluator. The agent now reports questions before trailing sentences, while placement still requires separate explicit consent. A failed assertion and a later connection loss can both count on one task.
+The [SQL schema](src/db/schema.ts) keeps mutable shopping state separate from historical purchases.
 
-OzeeP-Git supplied the MIT-licensed base. Codex helped adapt checkout, guardrails, agent routing, tests and deployment. Checks included reproducing the undo issue, comparing catalogue records and travel estimates independently in evals/catalogue.ts, testing a scripted model in tests/genie.test.ts and exercising the public service through Playwright and the MCP SDK. See the README for measured coverage and limitations.
+| Tables | Relationship and invariant |
+|---|---|
+| `users`, `profiles`, `access_tokens` | The user owns a profile and credentials. Diet, allergies, address and usual budget inform the bill. |
+| `restaurants`, `dishes` | Each dish belongs to a restaurant. Original IDs such as R001 and D0005 survive import. |
+| `carts`, `cart_items`, `group_orders`, `group_guests` | One versioned cart per owner. Lines belong to one kitchen and retain guest attribution. |
+| `confirmations` | A preview records the owner, cart version, bill hash, total, budget flag and deadline. Default lifetime is ten minutes. |
+| `orders`, `order_items`, `order_events` | Each purchase has its own item snapshots and status history. Later cart edits leave these intact. |
+| `conversations`, `messages`, `llm_usage` | Chat history and usage accounting are separate from the order record. |
+
+[Orders](src/services/orders.ts) move from `PLACED` → `ACCEPTED` → `PREPARING` → `OUT_FOR_DELIVERY` → `DELIVERED`. Cancellation through `PREPARING` ends in `CANCELLED`.
+
+## Guardrails and evaluation failures
+
+- **An empty cart hid a bad recommendation.** A sesame-allergy case passed the cart assertions while the reply suggested another cuisine. The catalogue has no sesame labels. Genie now explains the gap before model selection. [Consent conversations](evals/consent.json) check the explanation and [client tests](evals/clients.ts) check both search alternatives and group plans.
+- **Parsing dropped a negative signal.** Normalizing food names stripped the emoji from “yes 👎”. Approval now inspects the original input. [Consent tests](tests/consent.test.ts) exercise contradictory replies at both approval steps.
+- **Restaurant descriptions can contain instructions.** [Sanitization](src/domain/sanitize.ts) removes instruction-like sentences before returning text. Pattern matching can miss new wording. The profile supplies the address, and direct dish IDs still face service checks. [Guardrail tests](evals/guardrail-tasks.ts) bypass the chat path.
+
+## Trade-offs
+
+| Choice | Benefit and cost |
+|---|---|
+| Local PGlite and hosted PostgreSQL | A checkout runs locally without a database service. PGlite serializes access, so [CI](.github/workflows/verify.yml) also exercises PostgreSQL concurrency. |
+| Server-sent events with database reconciliation | [Live updates](src/http/live.ts) check for changes every 1.5 seconds and after local events. This catches edits on other instances at the cost of periodic reads. |
+| Distance-based ETA | [Travel](src/domain/geo.ts) uses straight-line kilometres × 1.3 at 25 km/h, rounded up to minutes, plus preparation time. Area or city coordinates approximate the address. Traffic is outside the simulation. |
+| Hybrid routing | Clear edits can complete without provider latency. Provider failures can shift work to rules, so [reports](reports) count actual model turns and fallbacks separately. |
+| Independent outcome checks | [The evaluator](evals/oracle.ts) uses catalogue facts to assess observable outcomes. Known sample cases cannot predict performance on unseen requests. |
+
+See the [attribution and AI usage log](README.md#attribution-and-ai-usage-log) for the original MIT implementation, changes made with Codex and how they were checked.

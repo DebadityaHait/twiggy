@@ -1,6 +1,6 @@
 import { allergenHits, normalizeAllergens } from '../domain/allergens.ts';
 import { dietAllows } from '../domain/diet.ts';
-import { buildPolicy, type Policy } from '../domain/guard.ts';
+import { buildPolicy, unverifiedAllergens, type Policy } from '../domain/guard.ts';
 import { rupees } from '../domain/money.ts';
 import { seatsFor, suitsSeat, type Guests, type Seat } from '../domain/party.ts';
 import { cuisineTokens, interpretQuery, type QueryMeaning } from '../domain/query.ts';
@@ -57,7 +57,8 @@ export function planGroupMeal(all: Entry[], profile: Profile, input: PlanInput) 
     vegOnly: input.veg_only || wish.vegOnly,
     jainOnly: wish.jainOnly,
   });
-  const kitchens = eligibleKitchens(all, input, wish.words);
+  const unknown = [...new Set([table, ...seats].flatMap(unverifiedAllergens))];
+  const kitchens = unknown.length ? [] : eligibleKitchens(all, input, wish.words);
   const stated = input.max_total ?? null;
   const limit = stated ?? profile.budget;
 
@@ -88,7 +89,9 @@ export function planGroupMeal(all: Entry[], profile: Profile, input: PlanInput) 
     limit,
     limit_source: stated != null ? ('stated' as const) : limit != null ? ('usual_budget' as const) : null,
     plans: best.map(({ score: _score, ...plan }) => plan),
-    message: explain(best, plans, seats.length, limit, stated != null, blockedBy),
+    message: unknown.length
+      ? `The menus do not verify ${unknown.join(', ')} for everyone at the table. Check with the restaurant before ordering.`
+      : explain(best, plans, seats.length, limit, stated != null, blockedBy),
   };
 }
 

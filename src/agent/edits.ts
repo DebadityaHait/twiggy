@@ -36,6 +36,7 @@ export async function editCart(ctx: TurnContext) {
 /** "swap the paneer for something less spicy": same restaurant first, so the rest of the cart can stay. */
 async function swapLine(ctx: TurnContext, cart: CartView, line: CartLine) {
   const { u, box, say, emit } = ctx;
+  if (line.guest_id) return say('Ask your friend to change their own portion through the group link.');
   const wanted = tokens(u.replacement ?? '').filter(
     (w) =>
       !/^(less|more|spicy|spicier|mild|milder|cheaper|faster|else|different|other|another|one|veg|less|not|too|lighter|light)$/.test(
@@ -48,21 +49,19 @@ async function swapLine(ctx: TurnContext, cart: CartView, line: CartLine) {
   const others = cart.total - line.line_total;
   const limit = box.state.limits.max_total ?? Infinity;
   const travel = menu.data.restaurant.travel_minutes as number;
-  const fits = (menu.data.dishes as MenuDish[]).filter(
-    (d) =>
-      d.can_order &&
-      !inCart.has(d.dish_id) &&
-      baseName(d.name) !== baseName(line.name) &&
-      (!wanted.length || matchesAll(wanted, tokens(d.name))) &&
-      others + d.price * line.quantity <= limit &&
-      (u.compare !== 'less_spicy' || d.spice_level < line.spice_level) &&
-      (u.compare !== 'more_spicy' || d.spice_level > line.spice_level) &&
-      (u.compare !== 'cheaper' || d.price < line.price) &&
-      (u.compare !== 'faster' || d.eta_minutes < line.prep_minutes + travel) &&
-      (u.max_spice == null || d.spice_level <= u.max_spice) &&
-      (u.min_spice == null || d.spice_level >= u.min_spice) &&
-      (box.state.limits.max_eta == null || d.eta_minutes <= box.state.limits.max_eta),
-  );
+  const improves = (d: Omit<MenuDish, 'can_order'>) =>
+    !inCart.has(d.dish_id) &&
+    baseName(d.name) !== baseName(line.name) &&
+    (!wanted.length || matchesAll(wanted, tokens(d.name))) &&
+    others + d.price * line.quantity <= limit &&
+    (u.compare !== 'less_spicy' || d.spice_level < line.spice_level) &&
+    (u.compare !== 'more_spicy' || d.spice_level > line.spice_level) &&
+    (u.compare !== 'cheaper' || d.price < line.price) &&
+    (u.compare !== 'faster' || d.eta_minutes < line.prep_minutes + travel) &&
+    (u.max_spice == null || d.spice_level <= u.max_spice) &&
+    (u.min_spice == null || d.spice_level >= u.min_spice) &&
+    (box.state.limits.max_eta == null || d.eta_minutes <= box.state.limits.max_eta);
+  const fits = (menu.data.dishes as MenuDish[]).filter((d) => d.can_order && improves(d));
   const best = fits.sort(
     (a, b) => (u.compare === 'faster' ? a.eta_minutes - b.eta_minutes : 0) || b.rating - a.rating || a.price - b.price,
   )[0];
@@ -82,6 +81,7 @@ async function swapLine(ctx: TurnContext, cart: CartView, line: CartLine) {
         JSON.stringify({
           query: wanted.join(' ') || undefined,
           limit: 20,
+          portions: line.quantity,
           dishes_per_restaurant: 3,
           sort_by: u.compare === 'cheaper' ? 'price' : u.compare === 'faster' ? 'eta' : undefined,
           max_price: u.compare === 'cheaper' ? line.price - 1 : undefined,
@@ -95,7 +95,9 @@ async function swapLine(ctx: TurnContext, cart: CartView, line: CartLine) {
           elsewhere.data.restaurants
             .filter((r: { cuisine: string }) => wanted.length || r.cuisine !== 'Desserts')
             .flatMap((r: { restaurant_id: string; name: string; matching_dishes: MenuDish[] }) =>
-              r.matching_dishes.map((d) => ({ ...d, restaurant_id: r.restaurant_id, restaurant_name: r.name })),
+              r.matching_dishes
+                .filter(improves)
+                .map((d) => ({ ...d, restaurant_id: r.restaurant_id, restaurant_name: r.name })),
             ),
           3,
         )
@@ -107,7 +109,7 @@ async function swapLine(ctx: TurnContext, cart: CartView, line: CartLine) {
       const added = await box.call('add_to_cart', {
         dish_id: better!.dish_id,
         quantity: line.quantity,
-        replace_cart: true,
+        replace_dish_id: line.dish_id,
       });
       if (!added.ok) return say(added.error.message);
       Object.assign(box.state, { picked: better!.dish_id, options: more });
@@ -125,7 +127,6 @@ async function swapLine(ctx: TurnContext, cart: CartView, line: CartLine) {
     return emit({ type: 'options', options });
   }
   // Replace under one server transaction so failed swaps never leave an extra item.
-  if (line.guest_id) return say('Ask your friend to change their own portion through the group link.');
   const added = await box.call('add_to_cart', {
     dish_id: best.dish_id,
     quantity: line.quantity,

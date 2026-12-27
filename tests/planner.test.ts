@@ -31,6 +31,20 @@ const entries = (city: string): Entry[] =>
       eta: d.prep_minutes + 10,
     }));
 
+test('unverified allergens prevent plans and guest assignments even for otherwise eligible dishes', () => {
+  const menu = entries('Bengaluru');
+  const avoid = { allergens: ['sesame'] };
+  for (const plan of [
+    planGroupMeal(menu, profile(avoid), { guests: [{}] }),
+    planGroupMeal(menu, profile(), { guests: [{}, avoid] }),
+    planGroupMeal(menu, profile(), { guests: [{}], exclude_allergens: avoid.allergens }),
+  ]) {
+    assert.deepEqual(plan.plans, []);
+    assert.match(plan.message, /sesame/);
+  }
+  assert.equal(withoutDish(seatsFor([avoid]), [{ ...menu[0]!.dish, quantity: 1 }]).length, 1);
+});
+
 test('everyone gets a dish they can eat, within the limit, in every city', () => {
   const input: PlanInput = {
     guests: [{ count: 2 }, { count: 1, diet: 'jain' }, { count: 1, allergens: ['Dairy', 'peanuts'] }],

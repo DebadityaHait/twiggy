@@ -40,18 +40,22 @@ export function distinct(options: Option[], n: number): Option[] {
 /** The user picked something from a list they were shown, price included, so a price limit no longer applies. */
 export async function takeOption({ box, say }: TurnContext, option: Option) {
   const state = box.state;
-  const quantity = state.quantity ?? 1;
-  if (state.limits.max_total != null && option.price * quantity > state.limits.max_total) delete state.limits.max_total;
-  if (state.picked) {
-    const cart = await loadCart(box);
-    if (cart.items.some((i) => i.dish_id === state.picked))
-      await box.call('update_cart_item', { dish_id: state.picked, quantity: 0 });
-    state.picked = null;
-  }
-  const result = await box.call('add_to_cart', { dish_id: option.dish_id, quantity });
+  const previous = state.picked
+    ? (await loadCart(box)).items.find((i) => i.dish_id === state.picked && !i.guest_id)
+    : undefined;
+  if (state.picked && !previous)
+    return say('That item changed. Please review your cart before choosing a replacement.');
+  const quantity = previous?.quantity ?? state.quantity ?? 1;
+  const result = await box.call('add_to_cart', {
+    dish_id: option.dish_id,
+    quantity,
+    ...(previous ? { replace_dish_id: previous.dish_id } : {}),
+  });
   if (!result.ok && result.error.code === 'CART_RESTAURANT_CONFLICT')
     return askToReplace(box, say, option, quantity, result.error.current_restaurant as { name: string });
   if (!result.ok) return say(result.error.message);
+  if (state.limits.max_total != null && option.price * quantity > state.limits.max_total) delete state.limits.max_total;
+  state.picked = null;
   state.quantity = null;
   state.options = [];
   say(

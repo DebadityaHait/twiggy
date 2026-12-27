@@ -1,4 +1,4 @@
-import { allergenLabel } from '../domain/allergens.ts';
+import { allergenLabel, isLabelled } from '../domain/allergens.ts';
 import { rupees } from '../domain/money.ts';
 import { matchesAll, overlap, tokens } from '../domain/text.ts';
 import type { OrderView } from '../services/orders.ts';
@@ -382,6 +382,7 @@ async function newOrder(ctx: TurnContext) {
 
 function explainNothing(found: any, thing: string, limit: number | undefined, cuisine: string | null): string {
   const { excluded, applied, matched_by } = found;
+  if (!applied.allergens_excluded.every(isLabelled)) return found.message;
   if (matched_by === 'none' && cuisine) return `There is no ${cuisine} kitchen in ${applied.city}.`;
   if (matched_by === 'none') return `No one in ${applied.city} has ${thing.toLowerCase()} on the menu.`;
   const reasons: string[] = [];

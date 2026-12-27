@@ -83,7 +83,7 @@ export const tools: Record<ToolName, ToolSpec> = {
   add_to_cart: {
     title: 'Add a dish to the cart',
     description:
-      "Put a dish in the cart. The server refuses dishes with one of the user's allergens or against their diet, closed restaurants and other cities. The user cannot waive this in the chat, only in their Twiggy profile. One restaurant per cart.",
+      "Add a dish. To swap, set replace_dish_id and supply the current quantity in one call. A failed swap preserves the cart. Never clear a cart to change one line. Diet, allergies, opening status and delivery area are enforced. One restaurant per cart.",
     scope: 'order',
     hints: change,
     async run(args, { services: s, userId }) {
@@ -128,7 +128,7 @@ export const tools: Record<ToolName, ToolSpec> = {
   place_order: {
     title: 'Place the order',
     description:
-      'Order the previewed cart. Call it as soon as the user has said yes to the preview, without previewing or asking again. Above ₹2,000 the user has to agree twice: the first call is refused and returns a second_confirmation_id. Then stop, ask the user once more, and call with both ids after their second yes.',
+      'Call only after a clear yes to the latest bill. Re-preview edits and wait again. Above ₹2,000 the first call returns a second_confirmation_id. Stop, repeat the total, and wait for another yes before calling with both IDs. If over budget, disclose the amount and get explicit agreement before setting accept_over_budget.',
     scope: 'order',
     hints: { readOnlyHint: false, destructiveHint: true },
     card: true,

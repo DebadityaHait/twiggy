@@ -160,6 +160,7 @@ export class Genie {
           next === 'model' ? await this.services.allowance.claim({ userId: input.userId, ...input.from }) : null;
         if (next === 'model' && !claim) {
           engine = 'rules';
+          fell_back = true;
           await this.byCode(ctx, line);
         } else if (claim) {
           try {

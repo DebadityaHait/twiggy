@@ -222,12 +222,17 @@ export function understand(raw: string): Understanding {
     .split(' ');
   // In Hinglish "do" is both "two" and "please do", so "do kar do" is an edit, not a yes.
   const setsQuantity = /\bmake it \d/.test(text);
+  // Food parsing discards unfamiliar emoji. Consent must inspect the original
+  // message so that a stop sign, a downvote or a question cannot disappear.
+  const unqualified = /^[\p{L}\p{M}\s.,!'’]+$/u.test(
+    raw.normalize('NFKC').replace(/(?:👍|👌|✅|💯)(?:[\u{1f3fb}-\u{1f3ff}]|\ufe0f)?/gu, ''),
+  );
   const plainYes =
     thumb.test(raw.trim()) ||
     (!setsQuantity &&
       words.length > 0 &&
       words.length <= 8 &&
-      !raw.includes('?') &&
+      unqualified &&
       agreeing.every((w) => yesWords.has(w)) &&
       yesCore.test(agreeing.join(' ')));
   const looksAffirmative =
@@ -235,7 +240,7 @@ export function understand(raw: string): Understanding {
     (!setsQuantity &&
       yesCore.test(words.join(' ')) &&
       !noCore.test(words.join(' ')) &&
-      !raw.includes('?') &&
+      unqualified &&
       words.length <= 14);
 
   const money = readLimit(text);

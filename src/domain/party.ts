@@ -1,4 +1,4 @@
-import { allergenHits, allergenPlural, normalizeAllergens } from './allergens.ts';
+import { allergenHits, allergenPlural, isLabelled, normalizeAllergens } from './allergens.ts';
 import { dietAllows, dietLabel, parseDiet, type Diet, type VegType } from './diet.ts';
 import { AppError } from './errors.ts';
 
@@ -47,7 +47,10 @@ export function seatsFor(guests: Guests[]): Seat[] {
 }
 
 export const suitsSeat = (seat: Seat, dish: Portion) =>
-  dish.spice_level <= seat.max_spice && dietAllows(seat.diet, dish) && allergenHits(seat.allergens, dish).length === 0;
+  seat.allergens.every(isLabelled) &&
+  dish.spice_level <= seat.max_spice &&
+  dietAllows(seat.diet, dish) &&
+  allergenHits(seat.allergens, dish).length === 0;
 
 /** Who is left without a dish of their own? Every portion feeds one person, so this is a matching problem. */
 export function withoutDish(seats: Seat[], items: (Portion & { quantity: number })[]): Seat[] {

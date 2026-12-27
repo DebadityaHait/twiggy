@@ -1,7 +1,7 @@
 import { allergenHits, normalizeAllergens } from '../domain/allergens.ts';
 import { dietAllows } from '../domain/diet.ts';
 import { distanceKm, travelMinutes, type Point } from '../domain/geo.ts';
-import { buildPolicy, type Dish, type Policy, type Restaurant } from '../domain/guard.ts';
+import { buildPolicy, unverifiedAllergens, type Dish, type Policy, type Restaurant } from '../domain/guard.ts';
 import { rupees } from '../domain/money.ts';
 import { cuisineTokens, interpretQuery } from '../domain/query.ts';
 import { sanitizeUntrusted } from '../domain/sanitize.ts';
@@ -146,8 +146,9 @@ export function searchDishes(all: Entry[], profile: Profile, input: SearchInput,
 
   // Apply every rule and count why things drop out, so that the answer can be explained.
   const excluded = { allergen: 0, diet: 0, closed: 0, price: 0, eta: 0, spice: 0, rating: 0 };
+  const unknown = unverifiedAllergens(policy);
   const hard = (e: Entry): HardReason | null => {
-    if (allergenHits(policy.allergens, e.dish).length) return 'allergen';
+    if (unknown.length || allergenHits(policy.allergens, e.dish).length) return 'allergen';
     if (!dietAllows(policy.diet, e.dish)) return 'diet';
     return e.restaurant.is_open || input.include_closed ? null : 'closed';
   };
@@ -200,9 +201,11 @@ export function searchDishes(all: Entry[], profile: Profile, input: SearchInput,
       matchedBy === 'none' && !namesFoodOnly(meaning.words) ? closestNames(all, tokens(input.query ?? '')) : [],
     alternatives: instead?.entries.map((e) => located(e, options.taste)) ?? [],
     alternatives_ignore: instead?.ignored ?? [],
-    message: hits.length
-      ? `${hits.length} dishes fit. All are open now and safe for this user's diet and allergies.${note}`
-      : explainNothing(matched.length, excluded, input, policy, instead!.ignored),
+    message: unknown.length
+      ? `The menus do not verify ${unknown.join(', ')}. Check with the restaurant before ordering.`
+      : hits.length
+        ? `${hits.length} dishes match the diet and allergen labels.${input.include_closed ? ' Check opening status before ordering.' : ''}${note}`
+        : explainNothing(matched.length, excluded, input, policy, instead!.ignored),
   };
 }
 

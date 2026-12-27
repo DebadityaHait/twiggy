@@ -143,6 +143,16 @@ test('Genie and the web app are not asked for a tap: the yes was given right the
   assert.equal(placed.body.order.placed_via, 'Twiggy');
 });
 
+test('checkout refuses an undone edit before there is a fresh bill', async () => {
+  const { call } = await connectAs(base);
+  await call('add_to_cart', { dish_id: 'D0005' });
+  const { confirmation_id } = (await call('preview_order')).data;
+  for (const quantity of [2, 1])
+    assert.ok((await call('update_cart_item', { dish_id: 'D0005', quantity })).ok);
+  assert.equal((await call('place_order', { confirmation_id })).code, 'CART_CHANGED');
+  assert.equal((await call('view_cart')).data.cart.item_count, 1);
+});
+
 test('undo without an intervening checkout cannot revive approval, even under a race', async () => {
   const { call } = await connectAs(base);
   await call('add_to_cart', { dish_id: 'D0005' });
@@ -191,6 +201,10 @@ test('a higher request ceiling cannot silently waive a saved budget', async () =
 
 test('unverified allergens stop direct adds and late preview requests', async () => {
   const unknown = await connectAs({ ...base, allergens: ['sesame'] });
+  const search = await unknown.call('search_restaurants', { query: 'dosa' });
+  assert.equal(search.data.total_matching_dishes, 0);
+  assert.deepEqual(search.data.alternatives, []);
+  assert.match(search.data.message, /sesame/i);
   assert.equal((await unknown.call('add_to_cart', { dish_id: 'D0001' })).code, 'ALLERGEN_BLOCKED');
   const { call } = await connectAs(base);
   await call('add_to_cart', { dish_id: 'D0005' });

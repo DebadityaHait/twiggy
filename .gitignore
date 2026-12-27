@@ -1,4 +1,5 @@
 .research/
+evals/results/
 node_modules
 dist
 .data

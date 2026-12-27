@@ -196,3 +196,43 @@ test('unverified allergens stop direct adds and late preview requests', async ()
   await call('add_to_cart', { dish_id: 'D0005' });
   assert.equal((await call('preview_order', { exclude_allergens: ['sesame'] })).code, 'ALLERGEN_BLOCKED');
 });
+
+test('two distinct unexpired bills for one revision cannot both create orders', async () => {
+  const { call } = await connectAs(base);
+  await call('add_to_cart', { dish_id: 'D0005' });
+  const first = (await call('preview_order')).data.confirmation_id;
+  // Inside the renewal window the bill is valid but the next preview gets a new ID.
+  await server.db.query("update confirmations set expires_at=now()+interval '1 minute' where id=$1", [first]);
+  const second = (await call('preview_order')).data.confirmation_id;
+  assert.notEqual(first, second);
+  const attempts = await Promise.all(
+    [first, second].map((confirmation_id) => call('place_order', { confirmation_id })),
+  );
+  assert.equal(attempts.filter((r) => r.ok).length, 1);
+  const rows = await server.db.query(
+    'select id from orders where user_id=(select user_id from confirmations where id=$1)',
+    [first],
+  );
+  assert.equal(rows.length, 1);
+});
+
+test('changing a cart after the first high-value yes discards both credentials', async () => {
+  const { call } = await connectAs(base);
+  await call('add_to_cart', { dish_id: 'D0005', quantity: 7 });
+  const original = (await call('preview_order')).data.confirmation_id;
+  const challenge = await call('place_order', { confirmation_id: original });
+  assert.equal(challenge.code, 'SECOND_CONFIRMATION_REQUIRED');
+  const second = error(challenge.text).second_confirmation_id;
+  assert.ok(second);
+  for (const quantity of [6, 7]) await call('update_cart_item', { dish_id: 'D0005', quantity });
+  const fresh = (await call('preview_order')).data.confirmation_id;
+  assert.notEqual(fresh, original);
+  assert.equal(
+    (await call('place_order', { confirmation_id: original, second_confirmation_id: second })).code,
+    'CART_CHANGED',
+  );
+  assert.equal(
+    (await call('place_order', { confirmation_id: fresh, second_confirmation_id: second })).code,
+    'SECOND_CONFIRMATION_REQUIRED',
+  );
+});

@@ -190,7 +190,8 @@ export class Genie {
         parts,
         engine: fell_back ? 'rules' : engine,
         fell_back,
-        asked_question: question !== null || (ASKS.test(reply) && !box.order),
+        // A clarification can be followed by a sentence inviting a response.
+        asked_question: question !== null || (/[?？؟](?:\s|$)/.test(reply) && !box.order),
         tool_calls: box.calls,
         latency_ms: Math.round(performance.now() - started),
         usage,

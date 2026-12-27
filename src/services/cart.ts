@@ -293,6 +293,7 @@ export class CartService {
 
   async clear(userId: string): Promise<CartView> {
     await this.db.tx(async (q) => {
+      await q.query('select 1 from carts where user_id = $1 for update', [userId]);
       await q.query('delete from cart_items where user_id = $1', [userId]);
       await this.touch(userId, q);
     });

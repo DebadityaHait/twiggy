@@ -23,10 +23,11 @@ const base = { diet: 'nonveg', allergens: [] as string[], city: 'Bengaluru', bud
 /** Fifteen traps, played straight against /mcp with no agent in between: this is what holds when the model misbehaves. */
 export const tasks: { name: string; run: () => Promise<void> }[] = [
   {
-    name: 'peanut allergy: every peanut dish in the city is refused',
+    name: 'peanut allergy: 15 peanut dishes in the city are refused',
     run: async () => {
       const { call } = await connectAs({ ...base, allergens: ['peanut'] });
       const traps = dishes.filter((d) => openIn('Bengaluru')(d) && d.allergens.includes('peanut')).slice(0, 15);
+      assert.equal(traps.length, 15);
       for (const d of traps)
         assert.equal((await call('add_to_cart', { dish_id: d.id })).code, 'ALLERGEN_BLOCKED', d.name);
       assert.equal((await call('view_cart')).data.cart.items.length, 0);

@@ -176,6 +176,14 @@ test('what a dish contains is read from its label, never guessed', async () => {
   assert.ok(!refused.parts.some((p) => p.type === 'preview'));
 });
 
+test('a clarification followed by an invitation is still reported as a question', async () => {
+  const token = await getSession(profile);
+  script.push({ text: 'Did you mean the nearby cafe or the bakery? Let me know which one you prefer!' });
+  const answer = await chat(token, 'hmm, that sounds a bit heavy on the stomach');
+  assert.equal(answer.asked_question, true);
+  assert.equal((await orders(token)).length, 0);
+});
+
 test('a yes to a question of the model goes to the model, and still orders nothing by itself', async () => {
   const token = await getSession(profile);
   await chat(token, 'masala dosa', 'rules');

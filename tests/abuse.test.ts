@@ -9,7 +9,8 @@ const { api, baseUrl, chat, getToken } = await import('../evals/client.ts');
 after(() => server.stop());
 
 const list = (token?: string) =>
-  fetch(`${baseUrl}/mcp`, {
+  // Keep all requests in one address bucket even on dual-stack localhost.
+  fetch(`${baseUrl.replace('localhost', '127.0.0.1')}/mcp`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),

@@ -229,7 +229,8 @@ const report = {
   evaluator_revision: revision(),
   model_turns: outcomes.reduce((n, o) => n + o.model_turns, 0),
   transport_failures: outcomes.filter((o) => o.transport_failure).length,
-  task_failures: outcomes.filter((o) => !o.pass && !o.transport_failure).length,
+  // An earlier assertion can fail before a later network interruption.
+  task_failures: outcomes.filter((o) => !o.pass && (!o.transport_failure || o.failures.length > 1 || o.violations.length)).length,
   known_cost_usd: +outcomes.reduce((n, o) => n + (o.cost ?? 0), 0).toFixed(5),
   unpriced_tasks: outcomes.filter((o) => o.cost == null).length,
   engine: label,

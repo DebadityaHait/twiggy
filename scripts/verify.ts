@@ -52,7 +52,20 @@ for (const diet of ['veg', 'nonveg', 'jain', 'eggetarian']) {
     await invoke('add_to_cart', { dish_id: 'D0005' });
     assert.equal((await invoke('view_cart')).cart.total, 286);
     const stale = (await invoke('preview_order')).confirmation_id;
-    for (const quantity of [2, 1]) await invoke('update_cart_item', { dish_id: 'D0005', quantity });
+    assert.equal((await call('preview_order', { exclude_allergens: ['sesame'] })).code, 'ALLERGEN_BLOCKED');
+    const swap = (dish_id: string) => call('add_to_cart', { dish_id, quantity: 1, replace_dish_id: 'D0005' });
+    assert.equal((await swap('D0010')).code, 'ALLERGEN_BLOCKED');
+    assert.equal((await swap('D0002')).code, 'DIET_BLOCKED');
+    assert.equal((await invoke('preview_order')).confirmation_id, stale);
+    assert.equal((await swap('D0006')).ok, true);
+    await invoke('add_to_cart', { dish_id: 'D0005', quantity: 1, replace_dish_id: 'D0006' });
+    assert.equal((await call('place_order', { confirmation_id: stale })).code, 'CART_CHANGED');
+    await invoke('update_cart_item', { dish_id: 'D0005', quantity: 2 });
+    const expensive = await invoke('preview_order', { max_total: 800 });
+    assert.equal(expensive.over_budget, true);
+    assert.equal((await call('place_order', { confirmation_id: expensive.confirmation_id })).code,
+      'OVER_BUDGET_CONFIRMATION_REQUIRED');
+    await invoke('update_cart_item', { dish_id: 'D0005', quantity: 1 });
     const { confirmation_id } = await invoke('preview_order');
     assert.notEqual(confirmation_id, stale);
     assert.equal((await call('place_order', { confirmation_id: stale })).code, 'CART_CHANGED');

@@ -255,6 +255,8 @@ export class AuthService {
 
   async updateProfile(userId: string, input: ProfileInput): Promise<Profile> {
     return this.db.tx(async (q) => {
+      // Match checkout's lock order and read the profile only after earlier edits commit.
+      await q.query('select 1 from carts where user_id = $1 for update', [userId]);
       const now = await this.profile(userId, q);
       const city = input.city === undefined ? now.city : parseCity(input.city);
       const moved = city !== now.city;

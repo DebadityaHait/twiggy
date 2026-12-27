@@ -75,7 +75,7 @@ For public browser tests set TWIGGY_URL and run npm run verify:browser. Run the 
 
 The first hybrid run lost two connections. A dessert request under ₹150 also returned choices without a preview. Parsed cuisine and price requests now go directly to catalogue search. The next run lost five connections. One of those cases also missed a clarification because the model ended with an invitation after the question. The old report classified that case only as a transport failure. The revised agent detects that question and the evaluator counts overlapping failures.
 
-At 7cdef9a, tasks 17 and 19 had connection failures. One model turn fell back to rules. The run recorded no other failed assertions. The same release passed 18/18 additional rules conversations and 16/16 editing conversations with zero observed constraint violations. These upstream suites are available to developers.
+At 7cdef9a, tasks 17 and 19 had connection failures. One model turn fell back to rules. The run recorded no other failed assertions. In a separate two-task rerun, task 19 passed but task 17 disconnected again. Clear cuisine requests with an explicit allergen now use catalogue search directly to reduce provider dependency. The historical scores above remain unchanged. The same release passed 18/18 additional rules conversations and 16/16 editing conversations with zero observed constraint violations. These upstream suites are available to developers.
 
 MCP Inspector discovered the eight required tools. The public verifier exercised all four diets and ten concurrent placement attempts produced exactly one order in 496 ms at 7cdef9a. The 15 custom guardrail tasks passed. These tests are separate from the unpublished acceptance suite. Across 24 profiles the catalogue check compared 120 menus and all 3,000 dishes against raw records and independent travel calculations. It checked each dish under one assigned profile, with 1,436 allowed and 1,564 blocked.
 
@@ -88,7 +88,7 @@ At 00daff0 all four live browser scenarios passed. They covered signup, login, o
 | Official requests, rules engine | 40/40 | 0 | 5.2 | 22 / 63 ms | $0 |
 | Additional upstream conversations, rules engine | 18/18 | 0 | 5.4 | 58 / 104 ms | $0 |
 
-The official set contains 13 distinct messages and 16 cases judged infeasible. A correct refusal or clarification can pass. The additional suite is known to the upstream implementation. Neither suite measures generalization to hidden tests. No paid model ran. The local guardrail suite passed 15/15, the Node suite 134/134 and Edge 24/24. Local timings include no public network hop.
+The official set contains 13 distinct messages and 16 cases judged infeasible. A correct refusal or clarification can pass. The additional suite is known to the upstream implementation. Neither suite measures generalization to hidden tests. No paid model ran. The local guardrail suite passed 15/15, the Node suite 134/134 at 7cdef9a and Edge 24/24. Local timings include no public network hop.
 
 ### Status
 

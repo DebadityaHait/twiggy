@@ -252,7 +252,7 @@ export class Genie {
       !u.unknown.length &&
       ((u.quantity && u.food.length) ||
         (u.cuisine && (u.max_total != null || u.max_price != null || u.max_eta != null)) ||
-        ((u.jain || u.veg_only || u.vegan) && u.exclude_allergens.length))
+        ((u.cuisine || u.jain || u.veg_only || u.vegan) && u.exclude_allergens.length))
     )
       return 'code';
     // "Does it have nuts?"  is on the label. A dish that is not in the cart may be one the model talked about.

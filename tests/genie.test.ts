@@ -176,6 +176,15 @@ test('what a dish contains is read from its label, never guessed', async () => {
   assert.ok(!refused.parts.some((p) => p.type === 'preview'));
 });
 
+test('a clear cuisine and allergy request can be answered without the provider', async () => {
+  const token = await getSession({ diet: 'veg', allergens: ['soy'], city: 'Pune' });
+  const before = prompts.length;
+  const result = await chat(token, 'Chinese food please, I am allergic to soy');
+  assert.equal(prompts.length, before);
+  assert.ok(result.parts.some((p) => p.type === 'preview' || p.type === 'options'));
+  assert.equal((await orders(token)).length, 0);
+});
+
 test('a clarification followed by an invitation is still reported as a question', async () => {
   const token = await getSession(profile);
   script.push({ text: 'Did you mean the nearby cafe or the bakery? Let me know which one you prefer!' });

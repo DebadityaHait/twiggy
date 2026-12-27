@@ -102,6 +102,19 @@ MCP Inspector discovered the eight required tools. The public verifier exercised
 
 At 00daff0 all four live browser scenarios passed. They covered signup, login, order through simulated delivery, reorder, two friends with separate preferences, mobile cart and mocked speech. The laptop test also caught a sticky action bar covering the bill total. Chat now scrolls the active bill into view.
 
+### Follow-up on public deployment 86df90f
+
+A fresh browser context opened the public home page without cookies, entered guest mode and completed a model turn without fallback. The two MCP client modes each completed all 11 tools. All seven consent conversations passed, including the new requirement to explain missing sesame labels. Two turns fell back to rules. The 15 direct guardrail checks passed.
+
+| Evaluator and mode | Success | What happened |
+|---|---|---|
+| [86df90f rules, three workers](reports/86df90f-rules-3.json) | 37/40 | Three connection errors |
+| [86df90f rules, one worker](reports/86df90f-rules-1.json) | 39/40 | A connection reset interrupted cart and history reads |
+| [86df90f hybrid requested](reports/86df90f-fallback.json) | 39/40 | One connection error. All 15 model requests fell back to rules, so this run gives no evidence of model quality. |
+| [21e253c rules, two workers](reports/21e253c-rules.json) | 40/40 | Four interrupted reads recovered. Zero violations observed, 5.2 calls per task, 66 / 135 ms median / p95 per server turn and $0 model cost. |
+
+The evaluator now logs one retry at most for a transient connection failure reading cart or order state. It never retries chat or order submission. The last run used this evaluator against the same 86df90f application. Server turn latency excludes client retries. Provider availability and usage limits can affect which engine actually answers.
+
 ### Local results on 27 December 2026
 
 | Suite | Passed | Constraint violations | Mean tool calls | Median / p95 turn | Model cost per task |

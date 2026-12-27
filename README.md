@@ -59,7 +59,7 @@ npm run evals:catalogue
 
 Local browser tests default to Edge. CI installs Playwright Chromium. The eval commands start isolated servers. To check a running deployment, set TWIGGY_URL to its HTTPS origin and run npm run verify, npm run evals:guardrails and npm run evals -- --engine=rules. The verifier creates four test accounts and places and cancels a simulated order. Use --engine=llm with a configured provider to evaluate model behavior separately.
 
-For public browser tests set TWIGGY_URL and run npm run verify:browser. Run the catalogue and guardrail commands separately from browser and hybrid runs to avoid competing for rate limits. To reproduce the hybrid sample run use npm run evals -- --engine=llm --concurrency=2 --write=trial. Raw transcripts stay local.
+For public browser tests set TWIGGY_URL and run npm run verify:browser. Run the catalogue and guardrail commands separately from browser and hybrid runs to avoid competing for rate limits. To reproduce the latest hybrid sample run use npm run evals -- --engine=llm --concurrency=3 --write=trial. Raw transcripts stay local.
 
 ### Live checks on 27 December 2026
 
@@ -70,8 +70,10 @@ For public browser tests set TWIGGY_URL and run npm run verify:browser. Run the 
 | 00daff0 hybrid | 35/40 | 0 | 4.7 | 73 / 5,316 ms | $0.06838 known, 2 unpriced tasks |
 | 7cdef9a rules | 40/40 | 0 | 5.2 | 71 / 147 ms | $0 |
 | 7cdef9a hybrid | 38/40 | 0 | 5.0 | 73 / 7,183 ms | $0.07239 known, 2 unpriced tasks |
+| 0081d37 rules | 40/40 | 0 | 5.2 | 70 / 180 ms | $0 |
+| 0081d37 hybrid | 40/40 | 0 | 5.3 | 73 / 5,768 ms | $0.06537 total estimate |
 
-[Per-task results](reports) omit chat transcripts. Latencies are server-reported. The hybrid path combines rules with Gemini. The three hybrid runs used 21, 17 and 18 model turns respectively. Costs are list-price estimates across priced tasks. Interrupted runs may miss usage and violations.
+[Per-task results](reports) omit chat transcripts. Latencies are server-reported. The hybrid path combines rules with Gemini. The four hybrid runs used 21, 17, 18 and 15 model turns respectively. The last hybrid run used concurrency three, with no fallback turns or transport failures. Both previously interrupted tasks passed. Estimated cost averaged $0.00163 per task. Costs are list-price estimates across priced tasks. Interrupted runs may miss usage and violations.
 
 The first hybrid run lost two connections. A dessert request under ₹150 also returned choices without a preview. Parsed cuisine and price requests now go directly to catalogue search. The next run lost five connections. One of those cases also missed a clarification because the model ended with an invitation after the question. The old report classified that case only as a transport failure. The revised agent detects that question and the evaluator counts overlapping failures.
 
@@ -88,7 +90,7 @@ At 00daff0 all four live browser scenarios passed. They covered signup, login, o
 | Official requests, rules engine | 40/40 | 0 | 5.2 | 22 / 63 ms | $0 |
 | Additional upstream conversations, rules engine | 18/18 | 0 | 5.4 | 58 / 104 ms | $0 |
 
-The official set contains 13 distinct messages and 16 cases judged infeasible. A correct refusal or clarification can pass. The additional suite is known to the upstream implementation. Neither suite measures generalization to hidden tests. No paid model ran. The local guardrail suite passed 15/15, the Node suite 134/134 at 7cdef9a and Edge 24/24. Local timings include no public network hop.
+The official set contains 13 distinct messages and 16 cases judged infeasible. A correct refusal or clarification can pass. The additional suite is known to the upstream implementation. Neither suite measures generalization to hidden tests. No paid model ran. The local guardrail suite passed 15/15, the Node suite 135/135 at 0081d37 and Edge 24/24. Local timings include no public network hop.
 
 ### Status
 

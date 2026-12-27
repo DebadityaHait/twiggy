@@ -4,6 +4,12 @@ export type Allergen = (typeof ALLERGENS)[number];
 
 const synonyms: Record<string, Allergen[]> = {
   peanut: ['peanut'],
+  'ground nut': ['peanut'],
+  'pea nut': ['peanut'],
+  'peanut butter': ['peanut'],
+  'peanut oil': ['peanut'],
+  moongfali: ['peanut'],
+  singdana: ['peanut'],
   groundnut: ['peanut'],
   mungfali: ['peanut'],
   moongphali: ['peanut'],
@@ -56,11 +62,15 @@ const clean = (s: string) =>
 /** "Peanuts", "tree-nuts", "milk" and "nuts" all map to the labels used in the data. Unknown words are kept. */
 export function normalizeAllergens(values: readonly string[]): string[] {
   const out = new Set<string>();
-  for (const value of values) {
+  for (const value of values.flatMap((v) => String(v).split(/[,;/&+|]|\band\b/iu))) {
     const word = clean(String(value)).replace(/ (allergy|allergies|products?)$/, '');
     if (!word || word === 'none' || word === 'no') continue;
     const single = word.replace(/ies$/, 'y').replace(/s$/, '');
-    const known = synonyms[word] ?? synonyms[single];
+    const known = Object.hasOwn(synonyms, word)
+      ? synonyms[word]
+      : Object.hasOwn(synonyms, single)
+        ? synonyms[single]
+        : undefined;
     if (known) known.forEach((a) => out.add(a));
     else out.add(single);
   }

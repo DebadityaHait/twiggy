@@ -266,6 +266,13 @@ export const toolSchemas = {
   add_to_cart: {
     input: z.object({
       dish_id: z.string().max(60).describe('The dish_id from search_restaurants or get_menu'),
+      replace_dish_id: z
+        .string()
+        .max(20)
+        .optional()
+        .describe(
+          'For an atomic swap, the original host dish ID. Supply its current quantity. Leave replace_cart off.',
+        ),
       quantity: whole(1, rules.maxQuantityPerDish)
         .optional()
         .describe('Portions to add, default 1. They are added to any already in the cart.'),

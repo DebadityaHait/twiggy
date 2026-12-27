@@ -124,10 +124,15 @@ async function swapLine(ctx: TurnContext, cart: CartView, line: CartLine) {
     say(`${sorry} Other kitchens do. Want one of these instead?`);
     return emit({ type: 'options', options });
   }
-  // Add first: if it is refused, the cart is unchanged.
-  const added = await box.call('add_to_cart', { dish_id: best.dish_id, quantity: line.quantity });
+  // Replace under one server transaction so failed swaps never leave an extra item.
+  if (line.guest_id) return say('Ask your friend to change their own portion through the group link.');
+  const added = await box.call('add_to_cart', {
+    dish_id: best.dish_id,
+    quantity: line.quantity,
+    replace_dish_id: line.dish_id,
+  });
   if (!added.ok) return say(added.error.message);
-  await box.call('update_cart_item', { dish_id: line.dish_id, quantity: 0 });
+
   const why =
     u.compare === 'less_spicy' || u.compare === 'more_spicy'
       ? ` (spice ${best.spice_level}/5 instead of ${line.spice_level}/5)`

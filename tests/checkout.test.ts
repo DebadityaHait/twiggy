@@ -159,3 +159,40 @@ test('undo without an intervening checkout cannot revive approval, even under a 
   assert.equal(results.filter((r) => r.ok).length, 1);
   assert.ok(results.every((r, i) => !(i % 2) || !r.ok));
 });
+
+test('MCP swaps roll back on safety refusal, preserve other lines and revoke stale consent', async () => {
+  const { call } = await connectAs({ ...base, diet: 'veg', allergens: ['ground nuts, milk'] });
+  await call('add_to_cart', { dish_id: 'D0001', quantity: 2 });
+  await call('add_to_cart', { dish_id: 'D0005' });
+  const original = (await call('preview_order')).data.confirmation_id;
+  const swap = (dish_id: string, quantity = 2) => call('add_to_cart', { dish_id, quantity, replace_dish_id: 'D0001' });
+  assert.equal((await swap('D0010')).code, 'ALLERGEN_BLOCKED');
+  assert.equal((await swap('D0002')).code, 'DIET_BLOCKED');
+  assert.equal((await swap('D0006', 1)).code, 'CART_CHANGED');
+  assert.equal((await call('preview_order')).data.confirmation_id, original);
+  const races = await Promise.all([swap('D0006'), swap('D0007')]);
+  assert.equal(races.filter((r) => r.ok).length, 1);
+  const cart = (await call('view_cart')).data.cart;
+  assert.equal(cart.item_count, 3);
+  assert.ok(cart.items.some((x: any) => x.dish_id === 'D0005'));
+  assert.equal((await call('place_order', { confirmation_id: original })).code, 'CART_CHANGED');
+});
+
+test('a higher request ceiling cannot silently waive a saved budget', async () => {
+  const { call } = await connectAs({ ...base, budget: 300 });
+  await call('add_to_cart', { dish_id: 'D0001' });
+  const bill = (await call('preview_order', { max_total: 800 })).data;
+  assert.equal(bill.over_budget, true);
+  assert.equal(
+    (await call('place_order', { confirmation_id: bill.confirmation_id })).code,
+    'OVER_BUDGET_CONFIRMATION_REQUIRED',
+  );
+});
+
+test('unverified allergens stop direct adds and late preview requests', async () => {
+  const unknown = await connectAs({ ...base, allergens: ['sesame'] });
+  assert.equal((await unknown.call('add_to_cart', { dish_id: 'D0001' })).code, 'ALLERGEN_BLOCKED');
+  const { call } = await connectAs(base);
+  await call('add_to_cart', { dish_id: 'D0005' });
+  assert.equal((await call('preview_order', { exclude_allergens: ['sesame'] })).code, 'ALLERGEN_BLOCKED');
+});

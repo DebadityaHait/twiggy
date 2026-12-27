@@ -135,6 +135,7 @@ export class Genie {
         (engine === 'rules' && u.takesOffer && state.options.length > 0);
       const agrees = u.plainYes || (loosely && state.pending?.turn !== state.turn - 1);
       const handled = agrees ? await this.agree(ctx, line) : await this.newAllergy(ctx, line);
+      if (handled) engine = 'rules';
       if (!handled) {
         const resumed = await this.resume(ctx);
         // The server plans meals for a group. A model is only needed when part of the wish is unclear.
@@ -154,6 +155,7 @@ export class Genie {
           line(next.question);
           emit({ type: 'chips', chips: next.chips });
         } else if (next === 'code') await this.byCode(ctx, line);
+        engine = next === 'model' ? 'llm' : 'rules';
         const claim =
           next === 'model' ? await this.services.allowance.claim({ userId: input.userId, ...input.from }) : null;
         if (next === 'model' && !claim) {
@@ -236,7 +238,20 @@ export class Genie {
     }
     const question = u.several ? null : await this.ambiguous(ctx);
     if (question) return question;
-    // "Does it have nuts?" is on the label. A dish that is not in the cart may be one the model talked about.
+    // Explicit portions and compound dietary constraints can be resolved against
+    // the full catalogue, including safe alternatives if no exact meal exists.
+    if (
+      u.intent === 'order' &&
+      !u.asksOnly &&
+      !u.unclear.length &&
+      !u.several &&
+      !u.restaurant &&
+      !u.openEnded &&
+      !u.unknown.length &&
+      ((u.quantity && u.food.length) || ((u.jain || u.veg_only || u.vegan) && u.exclude_allergens.length))
+    )
+      return 'code';
+    // "Does it have nuts?"  is on the label. A dish that is not in the cart may be one the model talked about.
     const onLabel = u.asks_allergens.length > 0 && meantBy(u, await inCart()).length > 0;
     return engine === 'rules' || u.exact || u.intent === 'yes' || onLabel ? 'code' : 'model';
   }

@@ -128,7 +128,7 @@ export class Toolbox {
   readonly state: ChatState;
   private readonly client: Client;
   private readonly emit: Emit;
-  private readonly user: Pick<Understanding, 'looksAffirmative' | 'asksOnly'>;
+  private readonly user: Pick<Understanding, 'plainYes' | 'asksOnly'>;
   constructor(client: Client, state: ChatState, emit: Emit, user: Toolbox['user']) {
     this.client = client;
     this.state = state;
@@ -168,7 +168,10 @@ export class Toolbox {
   }
 
   private gate(name: ToolName, args: Record<string, unknown>): ToolError | null {
-    if (this.user.asksOnly && (name === 'add_to_cart' || args.add_best_to_cart))
+    if (
+      this.user.asksOnly &&
+      (['add_to_cart', 'update_cart_item', 'cancel_order', 'place_order'].includes(name) || args.add_best_to_cart)
+    )
       return {
         code: 'ONLY_A_QUESTION',
         message:
@@ -191,7 +194,7 @@ export class Toolbox {
         code: 'WAIT_FOR_USER',
         message: 'The user has not seen this preview yet. Stop and wait for their reply.',
       };
-    if (!this.user.looksAffirmative)
+    if (!this.user.plainYes)
       return { code: 'NO_CLEAR_YES', message: 'The user has not clearly said yes in their latest message. Ask them.' };
     if (args.confirmation_id !== pending.id)
       return {
@@ -201,11 +204,18 @@ export class Toolbox {
     return null;
   }
 
-  async call<T = any>(name: ToolName, rawArgs: Record<string, unknown> = {}): Promise<ToolResult<T>> {
+  async call<T = any>(
+    name: ToolName,
+    rawArgs: Record<string, unknown> = {},
+    source: 'app' | 'model' = 'app',
+  ): Promise<ToolResult<T>> {
     const args = this.constrain(name, rawArgs);
     const started = performance.now();
     this.emit({ type: 'tool_start', name });
-    const blocked = this.gate(name, args);
+    const blocked =
+      source === 'model' && name === 'place_order'
+        ? { code: 'NO_CLEAR_YES', message: 'Only the chat confirmation handler can submit an order.' }
+        : this.gate(name, args);
     let result: ToolResult<any>;
     if (blocked) result = { ok: false, error: blocked };
     else {

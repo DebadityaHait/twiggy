@@ -46,6 +46,7 @@ export interface LoadedCart {
   party: Guests[] | null;
 }
 export interface AddOptions {
+  replace_dish_id?: string;
   exclude_allergens?: string[];
   veg_only?: boolean;
   replace_cart?: boolean;
@@ -152,6 +153,29 @@ export class CartService {
       );
       if (options.replace_cart && !group) await q.query('delete from cart_items where user_id = $1', [userId]);
 
+      // Replacing one host line and validating the new one share the cart lock.
+      // A failed insert, policy check or stale quantity rolls back the removal.
+      if (options.replace_dish_id !== undefined) {
+        const old = options.replace_dish_id.trim().toUpperCase();
+        const next = dishes[0]!;
+        if (
+          !old ||
+          options.guest ||
+          options.replace_cart ||
+          dishes.length !== 1 ||
+          next.dish_id.trim().toUpperCase() === old
+        )
+          throw new AppError('INVALID_INPUT', 'Swap one different dish without replacing the whole cart.');
+        const [removed] = await q.query(
+          'delete from cart_items where user_id=$1 and dish_id=$2 and guest_id is null and quantity=$3 returning dish_id',
+          [userId, old, next.quantity ?? 1],
+        );
+        if (!removed)
+          throw new AppError(
+            'CART_CHANGED',
+            'The original dish or portion count changed. Review the cart before swapping.',
+          );
+      }
       const added: { dish: Dish; quantity: number; now_in_cart: number }[] = [];
       for (const { dish_id, quantity = 1 } of dishes) {
         const dish = await this.catalogue.dish(dish_id, q);
@@ -190,7 +214,10 @@ export class CartService {
           options.party ? JSON.stringify(options.party) : null,
         ],
       );
-      return { view: (await this.load(userId, q)).view, added };
+      const { view } = await this.load(userId, q);
+      if (options.replace_dish_id && view.problems.length)
+        throw new AppError('CART_BLOCKED', view.problems[0]!.message);
+      return { view, added };
     });
     this.bus.publish({ type: 'cart', userId });
     return result;

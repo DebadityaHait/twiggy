@@ -55,10 +55,16 @@ export class CheckoutService {
       assertOrderable(view);
       const avoid = normalizeAllergens([...view.avoiding_allergens, ...(input.exclude_allergens ?? [])]);
       assertFree(view, avoid);
+      const unknown = unverifiedAllergens({ allergens: avoid });
+      if (unknown.length)
+        throw new AppError(
+          'ALLERGEN_BLOCKED',
+          `The menu has no allergen labels for ${unknown.map(allergenLabel).join(', ')}. I cannot verify this meal or issue a confirmation.`,
+        );
 
       const limit = input.max_total ?? null;
       if (limit != null && view.total > limit) throw overLimit(view.total, limit, profile.budget);
-      const overBudget = limit == null && view.over_budget;
+      const overBudget = view.over_budget;
       const known = await this.reusable(userId, cart, overBudget, q);
       const confirmation = known ?? (await this.issue(userId, cart, overBudget, q));
       const needsTwo = view.total > rules.highValueRupees;
@@ -76,7 +82,7 @@ export class CheckoutService {
         requires_second_confirmation: needsTwo,
         second_confirmation_id: (confirmation.second_id ?? null) as string | null,
         checks: checksFor(cart, avoid, limit),
-        warnings: warningsFor(cart, avoid, overBudget, needsTwo),
+        warnings: warningsFor(cart, overBudget, needsTwo),
         next_step: nextStep(confirmation, known !== undefined, view),
       };
     });
@@ -380,7 +386,7 @@ function checksFor(cart: LoadedCart, avoid: string[], limit: number | null): str
   return checks;
 }
 
-function warningsFor(cart: LoadedCart, avoid: string[], overBudget: boolean, needsTwo: boolean): string[] {
+function warningsFor(cart: LoadedCart, overBudget: boolean, needsTwo: boolean): string[] {
   const { view } = cart;
   const warnings: string[] = [];
   const { seats, unfed } = tableOf(cart);
@@ -402,11 +408,6 @@ function warningsFor(cart: LoadedCart, avoid: string[], overBudget: boolean, nee
     warnings.push(
       `This order is ${over} over the user's usual budget of ${rupees(view.usual_budget!)}. Tell them when you ask for a yes.`,
     );
-  }
-  const unverified = unverifiedAllergens({ allergens: avoid });
-  if (unverified.length) {
-    const names = unverified.map(allergenLabel).join(', ');
-    warnings.push(`Restaurants do not label ${names}. The user should check with ${view.restaurant!.name}.`);
   }
   return warnings;
 }

@@ -92,7 +92,7 @@ export const tools: Record<ToolName, ToolSpec> = {
         added: { dish_id: dish.id, name: dish.name, quantity, now_in_cart },
         note:
           now_in_cart > quantity
-            ? `${now_in_cart - quantity} of this dish were already in the cart, so there are ${now_in_cart} now. If the user did not ask for more, set it back to ${now_in_cart - quantity} with update_cart_item. If they had just said yes to the bill, then call preview_order: the same cart gives the same confirmation_id back, ready for place_order.`
+            ? `${now_in_cart - quantity} of this dish were already in the cart, so there are ${now_in_cart} now. If the user did not ask for more, set it back to ${now_in_cart - quantity} with update_cart_item. After any edit, call preview_order and wait for a fresh yes before ordering.`
             : null,
         cart: view,
       };
@@ -101,7 +101,7 @@ export const tools: Record<ToolName, ToolSpec> = {
   update_cart_item: {
     title: 'Change a quantity or remove a dish',
     description:
-      'Set the exact quantity of a dish that is already in the cart, for example for "make it two". 0 removes it. To swap a dish, add the new one first and then set the old one to 0.',
+      'Set the exact quantity of a dish that is already in the cart, for example for "make it two". 0 removes it. For an atomic swap use add_to_cart with replace_dish_id and the current quantity.',
     scope: 'order',
     hints: { ...change, idempotentHint: true },
     run: async (args, { services: s, userId }) => ({

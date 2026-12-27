@@ -54,6 +54,12 @@ export function buildPolicy(
  */
 export function blockers(policy: Policy, restaurant: Restaurant, dish: Dish): Blocker[] {
   const out: Blocker[] = [];
+  const unknown = unverifiedAllergens(policy);
+  if (unknown.length)
+    out.push({
+      code: 'ALLERGEN_BLOCKED',
+      message: `No menu label verifies ${unknown.map(allergenLabel).join(', ')}. Check directly with the restaurant before ordering.`,
+    });
   const hits = allergenHits(policy.allergens, dish);
   if (hits.length) {
     out.push({

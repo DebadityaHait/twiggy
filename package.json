@@ -28,7 +28,8 @@
     "mcp:smoke": "tsx scripts/mcp-smoke.ts",
     "token": "tsx scripts/token.ts",
     "verify": "tsx scripts/verify.ts",
-    "evals:catalogue": "tsx evals/catalogue.ts"
+    "evals:catalogue": "tsx evals/catalogue.ts",
+    "verify:browser": "playwright test -c scripts/live-browser.config.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.128",

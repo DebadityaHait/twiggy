@@ -104,7 +104,14 @@ export function Chat(props: {
     if (!messages?.length) return;
     const box = thread.current!;
     const question = [...box.querySelectorAll<HTMLElement>('.mine')].at(-1);
-    const start = question ? question.offsetTop - 16 : 0;
+    // For an actionable bill, keep the amount and warnings above the sticky buttons.
+    // Historical receipts have no actions and leave reading position unchanged.
+    const bill = box.querySelector<HTMLElement>('.slip:has(.actions)');
+    const start = bill
+      ? bill.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 8
+      : question
+        ? question.offsetTop - 16
+        : 0;
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     box.scrollTo({ top: Math.min(start, box.scrollHeight - box.clientHeight), behavior: calm ? 'auto' : 'smooth' });
   }, [messages]);

@@ -5,13 +5,22 @@ test('sign up, order by chat, watch it arrive and order again', async ({ page })
   await page.goto('/');
   await shot(page, 'signup');
   await page.getByLabel('Name', { exact: true }).fill('Asha Rao');
-  await page.getByLabel('Email').fill(`asha-${Date.now()}@example.com`);
-  await page.getByLabel(/^Password/).fill('correct horse battery');
+  const email = `asha-${crypto.randomUUID()}@example.com`;
+  const password = crypto.randomUUID();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel(/^Password/).fill(password);
   await page.getByText('Peanuts', { exact: true }).click();
   await page.getByLabel('Area').selectOption('Indiranagar');
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('heading', { name: 'What are you hungry for, Asha?' })).toBeVisible();
   await shot(page, 'welcome');
+  await page.context().clearCookies();
+  await page.goto('/');
+  await page.locator('.enter').getByRole('button', { name: 'Log in' }).click();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel(/^Password/).fill(password);
+  await page.locator('form .last button.primary').click();
+  await expect(page.getByRole('heading', { name: /What are you hungry for, Asha/ })).toBeVisible();
 
   await say(page, 'something spicy under ₹400 in 40 minutes');
   const bill = page.getByRole('group', { name: /^Bill from/ });
@@ -25,7 +34,9 @@ test('sign up, order by chat, watch it arrive and order again', async ({ page })
   await bill.getByRole('button', { name: 'Yes, place it' }).click();
   const tracker = page.getByRole('log').getByRole('group', { name: /^Order TWG-/ });
   // Pushed by the server, without touching the page: every step with its time.
-  await expect(tracker.locator('[aria-current=step]')).toContainText('Delivered', { timeout: 20_000 });
+  await expect(tracker.locator('[aria-current=step]')).toContainText('Delivered', {
+    timeout: process.env.TWIGGY_URL ? 220_000 : 20_000,
+  });
   await expect(tracker.locator('time')).toHaveCount(5);
   await shot(page, 'delivered');
 

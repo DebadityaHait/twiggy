@@ -40,14 +40,16 @@ test('an assistant that forgot everything but the chat finds its way back to the
   const { waiting_for_yes } = (await call('search_restaurants', { query: 'masala dosa' })).data;
   assert.equal(waiting_for_yes.confirmation_id, confirmation_id);
   assert.match(waiting_for_yes.bill, /^1 × Mysore Masala Dosa from Chaat Hub 1, ₹343$/);
-  // Or it adds the dish once more, notices, and undoes that: the same cart is the same bill.
+  // Or it adds the dish once more, notices, and undoes that: the old bill must stay invalid.
   const again = (await call('add_to_cart', { dish_id: 'D0001' })).data;
   assert.match(again.note, /set it back to 1/);
   assert.equal((await call('view_cart')).data.waiting_for_yes, undefined);
   assert.equal((await call('place_order', { confirmation_id })).code, 'CART_CHANGED');
   await call('update_cart_item', { dish_id: 'D0001', quantity: 1 });
-  assert.equal((await call('preview_order')).data.confirmation_id, confirmation_id);
-  assert.ok((await call('place_order', { confirmation_id })).ok);
+  assert.equal((await call('place_order', { confirmation_id })).code, 'CART_CHANGED');
+  const fresh = (await call('preview_order')).data.confirmation_id;
+  assert.notEqual(fresh, confirmation_id);
+  assert.ok((await call('place_order', { confirmation_id: fresh })).ok);
   assert.equal((await call('view_cart')).data.waiting_for_yes, undefined);
 });
 
@@ -139,4 +141,21 @@ test('Genie and the web app are not asked for a tap: the yes was given right the
   const placed = await api(person, 'POST', '/api/orders', { confirmation_id: body.confirmation_id });
   assert.equal(placed.status, 201);
   assert.equal(placed.body.order.placed_via, 'Twiggy');
+});
+
+test('undo without an intervening checkout cannot revive approval, even under a race', async () => {
+  const { call } = await connectAs(base);
+  await call('add_to_cart', { dish_id: 'D0005' });
+  const old = (await call('preview_order')).data.confirmation_id;
+  for (const quantity of [2, 1]) {
+    assert.ok((await call('update_cart_item', { dish_id: 'D0005', quantity })).ok);
+  }
+  assert.equal((await call('view_cart')).data.waiting_for_yes, undefined);
+  const ids = await Promise.all([1, 2].map(async () => (await call('preview_order')).data.confirmation_id));
+  assert.ok(ids.every((id) => id && id !== old));
+  const results = await Promise.all(Array.from({ length: 20 }, (_, i) =>
+    call('place_order', { confirmation_id: i % 2 ? old : ids[(i / 2) % 2] }),
+  ));
+  assert.equal(results.filter((r) => r.ok).length, 1);
+  assert.ok(results.every((r, i) => !(i % 2) || !r.ok));
 });

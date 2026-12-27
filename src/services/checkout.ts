@@ -86,10 +86,10 @@ export class CheckoutService {
   private async reusable(userId: string, cart: LoadedCart, overBudget: boolean, q: Queryable) {
     const [row] = await q.query(
       `select * from confirmations
-        where user_id = $1 and cart_hash = $2 and over_budget = $3
+        where user_id = $1 and cart_hash = $2 and over_budget = $3 and cart_version = $4
           and used_at is null and declined_at is null and expires_at > now() + interval '2 minutes'
         order by created_at desc limit 1`,
-      [userId, contentHash(cart), overBudget],
+      [userId, contentHash(cart), overBudget, cart.version],
     );
     return row;
   }
@@ -147,7 +147,7 @@ export class CheckoutService {
       if (confirmation?.used_at && confirmation.approved_at) return { alreadyPlaced: confirmation.order_id };
       assertUsable(confirmation);
       const cart = await this.carts.load(userId, q);
-      if (contentHash(cart) !== confirmation!.cart_hash) {
+      if (cart.version !== confirmation!.cart_version || contentHash(cart) !== confirmation!.cart_hash) {
         throw new AppError(
           'CART_CHANGED',
           'The cart or profile changed after the preview. Call preview_order again and show the user the new total.',
@@ -246,7 +246,7 @@ export class CheckoutService {
   /** Orders that assistants want to place and the person has not answered yet. */
   async approvals(userId: string) {
     const rows = await this.db.query(
-      `select id, requested_by, total, cart_hash, expires_at from confirmations
+      `select id, requested_by, total, cart_version, cart_hash, expires_at from confirmations
         where user_id = $1 and approval_requested_at is not null and approved_at is null
           and used_at is null and declined_at is null and expires_at > now()
         order by approval_requested_at desc`,
@@ -255,7 +255,7 @@ export class CheckoutService {
     if (!rows.length) return [];
     const cart = await this.carts.load(userId);
     return rows
-      .filter((r) => cart.view.items.length > 0 && r.cart_hash === contentHash(cart))
+      .filter((r) => cart.view.items.length > 0 && r.cart_version === cart.version && r.cart_hash === contentHash(cart))
       .map((r) => ({
         confirmation_id: r.id as string,
         assistant: r.requested_by as string,

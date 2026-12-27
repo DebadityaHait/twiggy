@@ -1,7 +1,13 @@
 import path from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 
-if (existsSync('.env')) process.loadEnvFile('.env');
+// An unchanged copy of the example must behave like no file at all.
+if (existsSync('.env')) {
+  for (const [name, value] of Object.entries(parseEnv(readFileSync('.env', 'utf8')))) {
+    if (value?.trim() && process.env[name] === undefined) process.env[name] = value;
+  }
+}
 
 const num = (name: string, fallback: number) => {
   const raw = process.env[name];

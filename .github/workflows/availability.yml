@@ -1,0 +1,19 @@
+name: Public availability
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4,16 * * *'
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check public app, configured engine and bearer challenge
+        env:
+          SITE: https://twiggy-lovat-zeta.vercel.app
+        run: |
+          curl --retry 2 --max-time 20 -fsS "$SITE/" -o "$RUNNER_TEMP/home"
+          grep -qi 'Twiggy' "$RUNNER_TEMP/home"
+          curl --retry 2 --max-time 20 -fsS "$SITE/api/health" | jq -e '.ok == true and (.engine | startswith("gemini:"))'
+          test "$(curl --max-time 20 -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{}' "$SITE/mcp")" = 401

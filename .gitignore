@@ -1,4 +1,5 @@
 .research/
+.policy-test-*/
 evals/results/
 node_modules
 dist

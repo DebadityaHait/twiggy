@@ -1,0 +1,73 @@
+﻿# Twiggy Genie
+
+Order simulated meals from 120 kitchens in six Indian cities through chat or a Streamable HTTP MCP client. No payment or real delivery occurs.
+
+This project adapts [OzeeP-Git's MIT-licensed implementation](https://github.com/OzeeP-Git/twiggy-genie/tree/25e9c4dc7e6fee9d9c07d50cf7f3f4e1de748b33). The original author built the application stack, interface, agent, tools and most tests. See [NOTICE](NOTICE) and [LICENSE](LICENSE). Codex helped select the base, implement revision-bound checkout, add browser expiry handling and regression tests, build the deployment verifier and run local evaluations. The results here are from this checkout.
+
+## Run locally
+
+Use Node 24 and npm. From the repository root run these commands.
+
+~~~sh
+npm ci --ignore-scripts
+npm run build
+npm start
+~~~
+
+Open http://localhost:3000 and try the guest account or sign up with your own email and password. The guest flow creates a new account. No shared password is required. Try “order a masala dosa”, then “make it two”. Review the changed bill and confirm only when ready.
+
+With no provider credentials, Genie uses deterministic rules. For model mode copy .env.example to .env, set LLM_PROVIDER, LLM_MODEL and the corresponding provider key, and restart. Shell values take precedence. Configure token prices for unlisted models and a provider spending limit. A local instance uses PGlite in .data. Use a dedicated empty PostgreSQL database via DATABASE_URL for shared hosting.
+
+## Connect an assistant
+
+Run this from a Bash shell, replacing the base URL for a hosted server.
+
+~~~sh
+curl -sS http://localhost:3000/api/eval/token -H 'Content-Type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+~~~
+
+Each response contains a fresh token. Use Streamable HTTP at /mcp with the header Authorization set to Bearer followed by a space and the token. Keep tokens private. For a personal account use the connection settings instead. The test endpoint also accepts jain, eggetarian and nonveg.
+
+Use search_restaurants and get_menu to find food. Call add_to_cart and view_cart, then preview_order. Show the bill and wait for yes before passing its confirmation_id to place_order. Stop for any further confirmation requested. Use track_order and cancel_order with the returned order_id.
+
+## Verification
+
+~~~sh
+npm run typecheck
+npm test
+npm run test:browser
+npm run evals -- --engine=rules
+npm run evals:conversations -- --set=fresh --engine=rules
+npm run evals:guardrails
+~~~
+
+Local browser tests default to Edge. CI installs Playwright Chromium. The eval commands start isolated servers. To check a running deployment, set TWIGGY_URL to its HTTPS origin and run npm run verify, npm run evals:guardrails and npm run evals -- --engine=rules. The verifier creates four test accounts and places and cancels a simulated order. Use --engine=llm with a configured provider to evaluate model behavior separately.
+
+### Local results on 27 December 2026
+
+| Suite | Passed | Constraint violations | Mean tool calls | Median / p95 turn | Model cost per task |
+|---|---:|---:|---:|---:|---:|
+| Official requests, rules engine | 40/40 | 0 | 5.2 | 22 / 63 ms | $0 |
+| Additional upstream conversations, rules engine | 18/18 | 0 | 5.4 | 58 / 104 ms | $0 |
+
+The official set contains 13 distinct messages and 16 cases judged infeasible. A correct refusal or clarification can pass. The additional suite is known to the upstream implementation. Neither suite measures generalization to hidden tests. No paid model ran. The local guardrail suite passed 15/15, the Node suite 126/126 and Edge 24/24. Local timings include no public network hop.
+
+### Status
+
+| Area | Evidence and limits |
+|---|---|
+| Accounts, commerce, MCP | Local API and SDK tests, all four profiles and the eight-tool order flow |
+| Chat and ordering | Browser tests for signup, ordering, cart, pushed tracking and reorder |
+| Guardrails | Server tests for diet, allergens, budgets, injected text, stale IDs and concurrent calls |
+| Extras | Shared-link group orders, learned usuals, Hinglish phrases, time and weather suggestions, speech input and output. Speech tests use browser mocks. Weather depends on external availability. |
+| Hosting | Local build and Vercel bundle verified. Public availability and live model quality remain unverified. |
+
+### A regression we reproduced
+
+A preview of D0005 stayed available after quantity went from one to two and back to one. The old contents matched again. We reproduced the failure on the imported snapshot with the new undo test. Pending bills, preview reuse and checkout now all require the same cart revision. The test races old and fresh IDs across twenty calls and requires exactly one success.
+
+## Deployment
+
+Use the Dockerfile with a persistent volume at /app/.data for one process, or provision PostgreSQL. On Vercel set DATABASE_URL, CRON_SECRET and optional model credentials before deployment. The included build configuration creates the static frontend and streaming function. Allow public access to the app, keep MCP bearer authentication enabled and leave EVAL_TOKEN_ENABLED=true for the evaluation period. Monitor uptime through 31 January 2027. Verify the final URL independently after each release.
+
+See [architecture](ARCHITECTURE.md) for the state and consent boundaries.

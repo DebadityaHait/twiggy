@@ -71,3 +71,7 @@ A preview of D0005 stayed available after quantity went from one to two and back
 Use the Dockerfile with a persistent volume at /app/.data for one process, or provision PostgreSQL. On Vercel set DATABASE_URL, CRON_SECRET and optional model credentials before deployment. The included build configuration creates the static frontend and streaming function. Allow public access to the app, keep MCP bearer authentication enabled and leave EVAL_TOKEN_ENABLED=true for the evaluation period. Monitor uptime through 31 January 2027. Verify the final URL independently after each release.
 
 See [architecture](ARCHITECTURE.md) for the state and consent boundaries.
+
+### PostgreSQL race check
+
+The local Vercel bundle ran across two function instances on PostgreSQL 18. The verifier rejected a reversed edit, sent ten simultaneous placement calls with one fresh ID, and saw one success. Search took 46 ms in that run. All 15 guardrail checks passed against the same two instances. MCP Inspector independently listed all eight required tools on the local Node server. These are local checks.

@@ -51,9 +51,18 @@ for (const diet of ['veg', 'nonveg', 'jain', 'eggetarian']) {
     for (const dish_id of ['D0010', 'D0002']) assert.equal((await call('add_to_cart', { dish_id })).ok, false);
     await invoke('add_to_cart', { dish_id: 'D0005' });
     assert.equal((await invoke('view_cart')).cart.total, 286);
+    const stale = (await invoke('preview_order')).confirmation_id;
+    for (const quantity of [2, 1]) await invoke('update_cart_item', { dish_id: 'D0005', quantity });
     const { confirmation_id } = await invoke('preview_order');
+    assert.notEqual(confirmation_id, stale);
+    assert.equal((await call('place_order', { confirmation_id: stale })).code, 'CART_CHANGED');
     assert.equal((await call('place_order', {})).ok, false);
-    const { order } = await invoke('place_order', { confirmation_id });
+    const attempts = await measure('10 concurrent place_order calls', () =>
+      Promise.all(Array.from({ length: 10 }, () => call('place_order', { confirmation_id }))),
+    );
+    const winners = attempts.filter((r) => r.ok);
+    assert.equal(winners.length, 1);
+    const { order } = winners[0]!.data;
     assert.equal((await call('place_order', { confirmation_id })).ok, false);
     const order_id = order.order_id;
     assert.ok(order_id);

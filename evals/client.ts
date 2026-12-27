@@ -1,6 +1,7 @@
 import type { TurnResult } from '../src/agent/genie.ts';
 
 export const baseUrl = (process.env.TWIGGY_URL ?? `http://localhost:${process.env.PORT ?? 3000}`).replace(/\/$/, '');
+export const diagnostics = { readRetries: 0 };
 
 export async function api<T = any>(
   token: string,
@@ -8,12 +9,27 @@ export async function api<T = any>(
   path: string,
   body?: unknown,
 ): Promise<{ status: number; body: T }> {
-  const res = await fetch(baseUrl + path, {
-    method,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  return { status: res.status, body: (await res.json()) as T };
+  const snapshot = method === 'GET' && (path === '/api/cart' || path === '/api/orders');
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(baseUrl + path, {
+        method,
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        ...(snapshot ? { signal: AbortSignal.timeout(10000) } : {}),
+      });
+      return { status: res.status, body: (await res.json()) as T };
+    } catch (error) {
+      const code = (error as { cause?: { code?: string } })?.cause?.code;
+      const transient =
+        error instanceof Error &&
+        (error.name === 'TimeoutError' ||
+          ['ECONNRESET', 'ETIMEDOUT', 'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT'].includes(code ?? ''));
+      if (!snapshot || attempt || !transient) throw error;
+      diagnostics.readRetries++;
+      console.warn('Retrying interrupted read once', path, code ?? 'timeout');
+    }
+  }
 }
 
 export async function getToken(profile: object): Promise<string> {

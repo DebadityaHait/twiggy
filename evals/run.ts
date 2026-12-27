@@ -34,7 +34,7 @@ if (!process.env.TWIGGY_URL) {
   const { startServer } = await import('./server.ts');
   ({ stop } = await startServer(Number(process.env.EVAL_PORT ?? 3190)));
 }
-const { api, baseUrl, chat, getToken } = await import('./client.ts');
+const { api, baseUrl, chat, getToken, diagnostics } = await import('./client.ts');
 const { body: health } = await api('', 'GET', '/api/health');
 const engine = flag('engine') ?? (health.engine === 'rules' ? 'rules' : 'llm');
 const label = engine === 'rules' ? 'rules' : (health.engine as string);
@@ -248,6 +248,7 @@ const revision = () => {
 };
 const report = {
   evaluator_revision: revision(),
+  read_retries: diagnostics.readRetries,
   model_turns: outcomes.reduce((n, o) => n + o.model_turns, 0),
   transport_failures: outcomes.filter((o) => o.transport_failure).length,
   // An earlier assertion can fail before a later network interruption.

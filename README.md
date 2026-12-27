@@ -83,3 +83,10 @@ See [architecture](ARCHITECTURE.md) for the state and consent boundaries.
 ### PostgreSQL race check
 
 The local Vercel bundle ran across two function instances on PostgreSQL 18. The verifier rejected a reversed edit, sent ten simultaneous placement calls with one fresh ID, and saw one success. Search took 46 ms in that run. All 15 guardrail checks passed against the same two instances. MCP Inspector independently listed all eight required tools on the local Node server. These are local checks.
+### Gemini configuration
+
+Production uses Gemini 3.5 Flash-Lite first. The server alternates two credentials across requests. A temporary capacity error, timeout or missing model can trigger a single retry with Gemini 3.1 Flash-Lite. Authentication failures retry the same model with the other credential. No completed tool call is replayed. If generation fails, Genie can use rules when the cart is untouched. Confirmation and policy checks stay in code.
+
+For local model runs set LLM_PROVIDER=gemini, LLM_MODEL=gemini-3.5-flash-lite and GEMINI_API_KEY in .env. GEMINI_API_KEY_BACKUP is optional. Both models offer a free tier. Billing depends on the provider project. Local cost estimates use primary-model list prices and can overestimate fallback and free usage. Model requests can include conversation and meal preferences. Use simulated data for evaluation.
+
+A local three-intent model smoke test passed 3/3 with zero constraint violations and no rules fallbacks. It averaged 12,159 tokens per task. This is separate from the full rules-only results above.

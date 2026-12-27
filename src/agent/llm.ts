@@ -1,3 +1,4 @@
+import { geminiTransport } from './gemini.ts';
 import { isStepCount, jsonSchema, streamText, tool, type LanguageModel, type ModelMessage, type ToolSet } from 'ai';
 import type { Client } from '@modelcontextprotocol/client';
 import type { ToolName } from '../mcp/schemas.ts';
@@ -59,7 +60,13 @@ export async function loadLlm(env = process.env): Promise<LlmConfig | null> {
       case 'gemini': {
         const id = env.LLM_MODEL || 'gemini-3.5-flash-lite';
         return env.GEMINI_API_KEY
-          ? [id, (await import('@ai-sdk/google')).createGoogleGenerativeAI({ apiKey: env.GEMINI_API_KEY })(id)]
+          ? [
+              id,
+              (await import('@ai-sdk/google')).createGoogleGenerativeAI({
+                apiKey: env.GEMINI_API_KEY,
+                fetch: geminiTransport([env.GEMINI_API_KEY, env.GEMINI_API_KEY_BACKUP ?? '']),
+              })(id),
+            ]
           : null;
       }
       case 'groq': {
@@ -187,7 +194,7 @@ export async function runLlm(
   const result = streamText({
     model: llm.model,
     tools,
-    maxRetries: 2,
+    maxRetries: llm.provider === 'gemini' ? 0 : 2,
     maxOutputTokens: MAX_OUTPUT_TOKENS,
     // OpenAI's current models reason instead of taking a temperature. Low effort keeps replies quick, and nothing is stored on their side.
     ...(llm.provider === 'openai'

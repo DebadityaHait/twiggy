@@ -1,5 +1,6 @@
 /** Things that must never be readable in a log, wherever they turn up. */
 const secrets: [RegExp, string][] = [
+  [/\b(?:AQ\.|AIza)[\w-]{12,}/g, 'google-***'],
   [/\bsk-[\w*-]{8,}/g, 'sk-***'],
   [/\btwg_[a-z]+_[\w-]+/g, 'twg_***'],
   [/\bBearer\s+\S+/gi, 'Bearer ***'],

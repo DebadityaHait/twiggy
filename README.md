@@ -209,13 +209,3 @@ Production uses Gemini 3.5 Flash-Lite first. The server alternates two credentia
 For local model runs set LLM_PROVIDER=gemini, LLM_MODEL=gemini-3.5-flash-lite and GEMINI_API_KEY in .env. GEMINI_API_KEY_BACKUP is optional. Billing depends on the provider project. Local cost estimates use primary-model list prices and can overestimate fallback and free usage. Model requests can include conversation and meal preferences. Use simulated data for evaluation.
 
 A local three-intent model smoke test passed 3/3 with zero constraint violations and no rules fallbacks. It averaged 12,159 tokens per task. This is separate from the full rules-only results above.
-
-## Attribution and AI usage log
-
-This project adapts [OzeeP-Git's MIT-licensed implementation](https://github.com/OzeeP-Git/twiggy-genie/tree/25e9c4dc7e6fee9d9c07d50cf7f3f4e1de748b33). The original author built the application stack, interface, agent, tools and most tests. See [NOTICE](NOTICE) and [LICENSE](LICENSE). This fork changed checkout revision checks, atomic swaps, consent handling, agent routing, browser interactions and verification.
-
-| Tool | Where and why | How the result was checked |
-|---|---|---|
-| OpenAI Codex | Reviewed reference implementations, adapted the attributed MIT base and wrote changes to checkout, the agent, UI, tests and deployment scripts | Reproduced the undo regression, ran transaction races, checked raw catalogue facts, ran browser flows and examined public evaluation transcripts |
-| OpenAI Codex | Drafted documentation and evaluation summaries to make results reproducible | Compared the counts with individual result rows and CI logs. Published reports omit conversations and credentials. |
-| Gemini Flash-Lite | Interprets ambiguous meal requests and proposes tool calls during hybrid chat | The server checks eligibility and bill revisions. Scripted model tests challenge consent, and live evaluation reads persisted carts and orders independently. |

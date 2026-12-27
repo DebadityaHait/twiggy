@@ -31,14 +31,14 @@ writeFileSync(
   `${fn}/.vc-config.json`,
   JSON.stringify(
     {
-      // Same region as the Supabase database (Washington, us-east-1): one request makes several queries, so distance to the database matters most.
-      runtime: 'nodejs22.x',
+      // Select a region near the database. Otherwise use the project's function region.
+      runtime: 'nodejs24.x',
       handler: 'index.mjs',
       launcherType: 'Nodejs',
       shouldAddHelpers: false,
       supportsResponseStreaming: true,
       maxDuration: 300,
-      regions: ['iad1'],
+      ...(process.env.TWIGGY_REGION ? { regions: [process.env.TWIGGY_REGION] } : {}),
     },
     null,
     2,

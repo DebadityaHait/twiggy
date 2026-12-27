@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-[Open Twiggy](https://twiggy-lovat-zeta.vercel.app) · [Connect an assistant](https://twiggy-lovat-zeta.vercel.app/developers)
+[Open Twiggy](https://twiggy.dhait.de) · [Connect an assistant](https://twiggy.dhait.de/developers)
 
 Order simulated meals from 120 kitchens in six Indian cities through chat or a Streamable HTTP MCP client. No payment or real delivery occurs.
 
@@ -50,10 +50,10 @@ Every assignment in [.env.example](.env.example) is blank. Copy it to a new .env
 Run this from a Bash shell, replacing the base URL for a hosted server.
 
 ~~~sh
-curl -sS https://twiggy-lovat-zeta.vercel.app/api/eval/token -H 'Content-Type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+curl -sS https://twiggy.dhait.de/api/eval/token -H 'Content-Type: application/json' -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ~~~
 
-Each response contains a fresh token. Use Streamable HTTP at https://twiggy-lovat-zeta.vercel.app/mcp with the header Authorization set to Bearer followed by a space and the token. Keep tokens private. For a personal account use the connection settings instead. The test endpoint also accepts jain, eggetarian and nonveg.
+Each response contains a fresh token. Use Streamable HTTP at https://twiggy.dhait.de/mcp with the header Authorization set to Bearer followed by a space and the token. Keep tokens private. For a personal account use the connection settings instead. The test endpoint also accepts jain, eggetarian and nonveg.
 
 Use search_restaurants and get_menu to find food. Call add_to_cart and view_cart, then preview_order. Show the bill and wait for yes before passing its confirmation_id to place_order. Stop for any further confirmation requested. Use track_order and cancel_order with the returned order_id.
 

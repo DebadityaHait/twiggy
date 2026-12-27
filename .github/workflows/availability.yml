@@ -11,7 +11,7 @@ jobs:
     steps:
       - name: Check public app, configured engine and bearer challenge
         env:
-          SITE: https://twiggy-lovat-zeta.vercel.app
+          SITE: https://twiggy.dhait.de
         run: |
           curl --retry 2 --max-time 20 -fsS "$SITE/" -o "$RUNNER_TEMP/home"
           grep -qi 'Twiggy' "$RUNNER_TEMP/home"
